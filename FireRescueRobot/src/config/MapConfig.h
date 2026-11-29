@@ -64,7 +64,7 @@ bool isDestination(NodeId node);
 uint8_t degree(NodeId node);
 
 // Arrival code (number of wide black bars) for a destination node.
-// Returns 0xFF for junction nodes that are not destinations.
+// 0 means no marker (arrive at the line end). Returns 0xFF for junctions.
 uint8_t arrivalCode(NodeId node);
 
 // Compass helpers.

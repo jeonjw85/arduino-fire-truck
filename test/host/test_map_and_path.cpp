@@ -51,8 +51,8 @@ void testMapValidation() {
     CHECK(!navmap::isDestination(navmap::JUNCTION_B));
 
     CHECK_EQ(0, navmap::arrivalCode(navmap::FIRE_STATION));
-    CHECK_EQ(1, navmap::arrivalCode(navmap::HOUSE_1));
-    CHECK_EQ(5, navmap::arrivalCode(navmap::WATER_STATION));
+    CHECK_EQ(0, navmap::arrivalCode(navmap::HOUSE_1));
+    CHECK_EQ(0, navmap::arrivalCode(navmap::WATER_STATION));
     CHECK_EQ(0xFF, navmap::arrivalCode(navmap::JUNCTION_A));
 
     Dir dir = Dir::NONE;
@@ -96,7 +96,7 @@ void testRouteToHouse3() {
                     navmap::nodeName(route.legs[1].from), turnOf(route, 1),
                     navmap::nodeName(route.legs[2].from), turnOf(route, 2));
     }
-    CHECK_EQ(3, nav::PathPlanner::expectedArrivalCode(route));
+    CHECK_EQ(0, nav::PathPlanner::expectedArrivalCode(route));
 }
 
 void testRouteToHouse2() {
@@ -108,7 +108,7 @@ void testRouteToHouse2() {
     if (route.count == 3) {
         CHECK(route.legs[2].turn == Turn::LEFT);   // east -> north to HOUSE_2
     }
-    CHECK_EQ(2, nav::PathPlanner::expectedArrivalCode(route));
+    CHECK_EQ(0, nav::PathPlanner::expectedArrivalCode(route));
 }
 
 void testRouteToWaterStation() {
@@ -123,7 +123,7 @@ void testRouteToWaterStation() {
         CHECK(route.legs[1].turn == Turn::RIGHT);   // east -> south
         CHECK(route.legs[2].turn == Turn::STRAIGHT);
     }
-    CHECK_EQ(5, nav::PathPlanner::expectedArrivalCode(route));
+    CHECK_EQ(0, nav::PathPlanner::expectedArrivalCode(route));
 }
 
 void testReturnRoute() {

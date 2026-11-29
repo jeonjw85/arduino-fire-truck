@@ -20,7 +20,7 @@ namespace {
 //   1. every destination has exactly one edge (dead-end driveway)
 //   2. the graph is fully connected
 //   3. no node has two edges leaving in the same compass direction
-//   4. arrival codes are unique per destination
+//   4. non-zero arrival codes are unique; 0 means no marker
 //
 // Register each edge once; MapManager treats every edge as bidirectional.
 // ---------------------------------------------------------------------------
@@ -39,7 +39,8 @@ constexpr uint8_t EDGE_COUNT = sizeof(EDGES) / sizeof(EDGES[0]);
 
 struct NodeInfo {
     const char* name;
-    uint8_t bars;  // 0xFF = not a destination
+    // Number of arrival bars. 0 = no marker, 0xFF = not a destination.
+    uint8_t bars;
 };
 
 const NodeInfo NODES[NODE_COUNT] = {
@@ -47,11 +48,11 @@ const NodeInfo NODES[NODE_COUNT] = {
     {"JUNCTION_A", 0xFF},
     {"JUNCTION_B", 0xFF},
     {"JUNCTION_C", 0xFF},
-    {"HOUSE_1", 1},
-    {"HOUSE_2", 2},
-    {"HOUSE_3", 3},
-    {"HOUSE_4", 4},
-    {"WATER_STATION", 5},
+    {"HOUSE_1", 0},
+    {"HOUSE_2", 0},
+    {"HOUSE_3", 0},
+    {"HOUSE_4", 0},
+    {"WATER_STATION", 0},
 };
 
 }  // namespace

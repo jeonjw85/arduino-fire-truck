@@ -89,17 +89,20 @@ MapStatus MapManager::validate() const {
     // Fire station must be a leaf so it can be recognised as a destination.
     if (!isDestination(FIRE_STATION)) return MapStatus::UNREACHABLE_STATION;
 
-    // Destinations need a code and the codes must be unique.
+    // Destinations need a code. Non-zero codes must be unique; 0 = no marker.
     uint8_t codes = 0;
     for (uint8_t n = 0; n < NODE_COUNT; ++n) {
         const NodeId node = static_cast<NodeId>(n);
         if (!isDestination(node)) continue;
         const uint8_t code = arrivalCode(node);
         if (code == 0xFF) return MapStatus::BAD_DESTINATION;
-        // Codes must be small enough for the arrival detector and unique.
+        // Codes must be small enough for the arrival detector. Code 0 means
+        // "no bar marker", so several destinations may share it.
         if (code > MAX_ARRIVAL_CODE) return MapStatus::BAD_DESTINATION;
-        if (codes & (1u << code)) return MapStatus::DUPLICATE_CODE;
-        codes |= static_cast<uint8_t>(1u << code);
+        if (code != 0) {
+            if (codes & (1u << code)) return MapStatus::DUPLICATE_CODE;
+            codes |= static_cast<uint8_t>(1u << code);
+        }
     }
 
     // BFS from the fire station to prove connectivity.

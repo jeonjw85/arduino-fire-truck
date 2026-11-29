@@ -9,11 +9,10 @@
 //   1. normal suppression      : HOUSE_3 -> SUPPRESS -> SUCCESS -> RETURN -> IDLE
 //   2. false alarm             : HOUSE_1 -> FIRE_CHECK -> FALSE_ALARM -> RETURN
 //   3. water refill            : SUPPRESS -> WATER_REFILL -> RETURN_TO_FIRE
-//   4. wrong destination code  : ERROR:WRONG_DESTINATION
-//   5. emergency stop          : ERROR:STOPPED, then BUSY, then RESET
-//   6. pump safety             : low water never energises the pump
-//   7. no dispatch before HOME
-//   8. every house round trip
+//   4. emergency stop          : ERROR:STOPPED, then BUSY, then RESET
+//   5. pump safety             : low water never energises the pump
+//   6. no dispatch before HOME
+//   7. every house round trip
 
 #include <cstdio>
 #include <cstring>
@@ -170,13 +169,6 @@ struct Robot {
         return true;
     }
 
-    void injectBars(int count) {
-        for (int i = 0; i < count; ++i) {
-            arrival.injectBar();
-            run(30);
-        }
-    }
-
     void injectEnd() {
         arrival.injectEnd();
         run(100);
@@ -224,8 +216,6 @@ void testNormalMission() {
     CHECK(isState(robot, SystemState::DISPATCH));
     robot.advanceJunction();
 
-    // Arrival driveway: 3 bars.
-    robot.injectBars(3);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::FIRE_CHECK));
 
@@ -261,7 +251,6 @@ void testFalseAlarm() {
     robot.command("HOME");
     robot.command("FIRE:HOUSE_1");
     robot.advanceJunction();
-    robot.injectBars(1);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::FIRE_CHECK));
 
@@ -273,26 +262,6 @@ void testFalseAlarm() {
     robot.advanceJunction();
     robot.injectEnd();
     CHECK(isState(robot, SystemState::IDLE));
-}
-
-// ---------------------------------------------------------------------------
-// Scenario 3: wrong destination code
-// ---------------------------------------------------------------------------
-void testWrongDestination() {
-    std::printf("-- wrong destination: HOUSE_2 reported, 3 bars printed\n");
-    Robot robot;
-    robot.begin();
-    robot.command("HOME");
-    robot.flame.simulate(true);
-    robot.command("FIRE:HOUSE_2");
-
-    robot.advanceJunction();  // JUNCTION_A
-    robot.advanceJunction();  // JUNCTION_B
-    robot.injectBars(3);      // physically HOUSE_3's driveway
-    robot.injectEnd();
-
-    CHECK(isState(robot, SystemState::ERROR));
-    CHECK(!robot.pumpRunning());
 }
 
 // ---------------------------------------------------------------------------
@@ -308,7 +277,6 @@ void testWaterRefill() {
 
     robot.advanceJunction();
     robot.advanceJunction();
-    robot.injectBars(3);
     robot.injectEnd();
     CHECK(robot.runUntil(SystemState::SUPPRESS,
                          cfg::AIM_MAX_STEPS * (cfg::AIM_STEP_MS + 50) + 500));
@@ -323,7 +291,6 @@ void testWaterRefill() {
     robot.advanceJunction();
     robot.advanceJunction();
     robot.advanceJunction();
-    robot.injectBars(5);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::WATER_REFILL));
 
@@ -337,7 +304,6 @@ void testWaterRefill() {
     robot.advanceJunction();
     robot.advanceJunction();
     robot.advanceJunction();
-    robot.injectBars(3);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::SUPPRESS));
     CHECK(robot.pumpRunning());
@@ -383,7 +349,6 @@ void testPumpSafetyOnEmptyTank() {
     robot.water.simulate(0);  // already empty
     robot.command("FIRE:HOUSE_1");
     robot.advanceJunction();
-    robot.injectBars(1);
     robot.injectEnd();
 
     // The fire is present but the tank is dry: the pump must never energise,
@@ -434,7 +399,6 @@ void testEveryHouseRoundTrip() {
 
         // Outbound: every intermediate leg ends at a junction.
         for (uint8_t i = 0; i + 1 < route.count; ++i) robot.advanceJunction();
-        robot.injectBars(navmap::arrivalCode(house));
         robot.injectEnd();
         CHECK(isState(robot, SystemState::FIRE_CHECK));
 
@@ -456,7 +420,6 @@ int main() {
     std::printf("fire rescue robot — full mission simulation\n");
     testNormalMission();
     testFalseAlarm();
-    testWrongDestination();
     testWaterRefill();
     testEmergencyStop();
     testPumpSafetyOnEmptyTank();
