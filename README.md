@@ -33,7 +33,6 @@ cd ..
 | [docs/calibration.md](docs/calibration.md) | 센서·서보·타이밍 보정 절차 |
 | [docs/test-scenarios.md](docs/test-scenarios.md) | 단위/벤치/실물/안전 테스트 |
 | [docs/build.md](docs/build.md) | 빌드·업로드·문제 해결 |
-| [docs/superpowers/specs/2026-11-13-fire-rescue-robot-design.md](docs/superpowers/specs/2026-11-13-fire-rescue-robot-design.md) | 소프트웨어 설계서 |
 
 ## 핵심 설계 결정
 

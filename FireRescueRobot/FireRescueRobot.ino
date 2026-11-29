@@ -2,7 +2,7 @@
 // Target: NEOKA V2 / Arduino Uno (arduino:avr:uno)
 //
 // This file only wires the modules together and runs the non-blocking loop.
-// All behaviour lives in src/ (see docs/superpowers/specs).
+// All behaviour lives in src/.
 //
 // IMPORTANT: D0/D1 are the hardware serial port shared with USB. Disconnect
 // the HC-06 TXD from D0 before uploading, then reconnect it.
