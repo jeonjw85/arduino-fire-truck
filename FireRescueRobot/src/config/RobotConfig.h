@@ -1,0 +1,126 @@
+#pragma once
+
+#include <stdint.h>
+
+// Tunable robot behaviour. Every value here is an initial guess that MUST be
+// calibrated on the real robot (see docs/calibration.md). Nothing in this file
+// is assumed to be correct out of the box.
+
+namespace cfg {
+
+// ---------------------------------------------------------------------------
+// Communication
+// ---------------------------------------------------------------------------
+constexpr uint32_t SERIAL_BAUD = 9600;
+constexpr uint8_t BT_RX_BUFFER_SIZE = 32;
+constexpr uint8_t BT_COMMAND_QUEUE_SIZE = 4;
+constexpr bool DEBUG_ENABLED = true;   // send "DBG:" lines over Bluetooth
+constexpr bool SIMULATION_ENABLED = true;  // allow SIM:* commands for bench tests
+
+// Benchmark: flush when the main loop takes longer than this.
+constexpr uint32_t LOOP_WARN_MS = 100;
+
+// ---------------------------------------------------------------------------
+// Line sensor / follower
+// ---------------------------------------------------------------------------
+// Some TCRT5000 boards output HIGH on black, others LOW. Measure it first.
+constexpr bool LINE_BLACK_IS_HIGH = true;
+
+constexpr uint8_t BASE_SPEED = 90;      // servo speed units (0..90, 0 = stop)
+constexpr int16_t LINE_KP = 35;         // proportional gain, /100
+constexpr int16_t LINE_KD = 90;         // derivative gain, /100
+constexpr int16_t MAX_STEER = 45;       // clamp on the steering term
+constexpr uint32_t LINE_LOST_GRACE_MS = 120;  // tolerate a brief gap
+constexpr uint32_t REACQUIRE_MS = 900;  // max time to find the line again
+constexpr uint8_t REACQUIRE_SPEED = 55;
+
+// ---------------------------------------------------------------------------
+// Servo drive
+// ---------------------------------------------------------------------------
+constexpr uint16_t SERVO_STOP_US = 1500;
+constexpr uint16_t SERVO_SPAN_US = 200;   // full speed delta from stop
+constexpr bool SERVO_LEFT_INVERT = false;
+// Measured on the robot: forward = D13 1700us / D12 1300us. The right servo is
+// mounted mirrored, so its command is inverted.
+constexpr bool SERVO_RIGHT_INVERT = true;
+constexpr uint16_t SERVO_MIN_US = 1000;
+constexpr uint16_t SERVO_MAX_US = 2000;
+
+// ---------------------------------------------------------------------------
+// Junction handling
+// ---------------------------------------------------------------------------
+constexpr uint32_t JUNCTION_CONFIRM_MS = 55;   // all-black must persist
+constexpr uint32_t JUNCTION_COOLDOWN_MS = 450;  // ignore re-detection
+constexpr uint32_t JUNCTION_SETTLE_MS = 90;     // pause before turning
+constexpr uint8_t TURN_SPEED = 70;              // in-place rotation speed
+constexpr uint32_t TURN_TIMEOUT_MS = 1200;      // abort a turn if no line
+constexpr uint32_t JUNCTION_TURN_CONFIRM_MS = 45;  // centre sees the new line
+constexpr uint32_t TURN_90_MS = 450;            // time-based 90 degree pivot
+constexpr uint32_t TURN_180_MS = 900;           // time-based 180 degree pivot
+constexpr uint32_t LEG_TIMEOUT_MS = 20000;      // max time between junctions
+
+// ---------------------------------------------------------------------------
+// Arrival marker (bar code on the driveway)
+// ---------------------------------------------------------------------------
+constexpr bool ARRIVAL_CODE_ENABLED = true;
+constexpr uint8_t ARRIVAL_SPEED = 60;
+constexpr uint32_t BAR_MIN_MS = 70;        // all-black counts as one bar
+constexpr uint32_t GAP_MIN_MS = 70;        // white gap between bars
+constexpr uint32_t ARRIVAL_END_MS = 350;   // all-white = end of line
+constexpr uint32_t ARRIVAL_TIMEOUT_MS = 12000;
+constexpr uint8_t ARRIVAL_MAX_BARS = 8;    // sanity limit
+
+// Suppression value meaning "until the end of the run". Must stay a positive
+// int32 so the signed comparison in JunctionController behaves.
+constexpr uint32_t SUPPRESS_FOREVER_MS = 0x7FFFFFFFul;
+
+// Arrival code per destination node.
+constexpr uint8_t CODE_FIRE_STATION = 0;
+constexpr uint8_t CODE_HOUSE_1 = 1;
+constexpr uint8_t CODE_HOUSE_2 = 2;
+constexpr uint8_t CODE_HOUSE_3 = 3;
+constexpr uint8_t CODE_HOUSE_4 = 4;
+constexpr uint8_t CODE_WATER_STATION = 5;
+
+// ---------------------------------------------------------------------------
+// Flame sensing (KY-026)
+// ---------------------------------------------------------------------------
+constexpr bool FLAME_ACTIVE_LOW = true;  // most KY-026 modules pull LOW on flame
+constexpr uint32_t FLAME_CONFIRM_MS = 250;   // stable detection required
+constexpr uint32_t FLAME_CLEAR_MS = 600;     // flame gone for this long
+constexpr uint32_t FIRE_CHECK_TIMEOUT_MS = 6000;
+// Sweep the sensors to locate a flame that is off-centre.
+//
+// IMPORTANT: on a chassis with continuous-rotation servos, "aiming" rotates the
+// whole robot. The pattern must therefore be symmetric (right, left, left,
+// right) so a fire-check that ends in a false alarm leaves the robot facing the
+// same heading, keeping the reversed return route geometrically valid.
+constexpr uint32_t AIM_STEP_MS = 260;   // one timed pivot pulse
+constexpr uint8_t AIM_MAX_STEPS = 4;
+constexpr bool AIM_ENABLED = true;
+
+// ---------------------------------------------------------------------------
+// Water level
+// ---------------------------------------------------------------------------
+constexpr uint16_t WATER_LOW_THRESHOLD = 300;  // ADC value, calibrate
+constexpr uint16_t WATER_HYSTERESIS = 60;
+constexpr uint32_t REFILL_TIMEOUT_MS = 30000;
+
+// ---------------------------------------------------------------------------
+// Pump
+// ---------------------------------------------------------------------------
+constexpr bool RELAY_ACTIVE_LOW = true;  // many relay boards are active LOW
+constexpr uint32_t PUMP_MAX_ON_MS = 8000;
+constexpr uint32_t PUMP_RETRY_DELAY_MS = 800;
+constexpr uint8_t PUMP_MAX_ATTEMPTS = 3;
+
+// ---------------------------------------------------------------------------
+// Mission limits
+// ---------------------------------------------------------------------------
+constexpr uint32_t MISSION_TIMEOUT_MS = 180000;
+
+// Maximum legs in a planned route. Each leg costs 4 bytes of SRAM per stored
+// route, so keep this close to the real course size.
+constexpr uint8_t MAX_ROUTE_NODES = 8;
+
+}  // namespace cfg
