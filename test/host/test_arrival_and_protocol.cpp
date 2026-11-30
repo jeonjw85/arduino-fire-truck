@@ -213,12 +213,13 @@ void testProtocolFireCommands() {
 
     CHECK(protocol::parse("FIRE:HOUSE_4", command));
     CHECK(command.target == navmap::HOUSE_4);
+    CHECK(protocol::parse("FIRE:HOUSE_5", command));
+    CHECK(command.target == navmap::HOUSE_5);
+    CHECK(protocol::parse("FIRE:HOUSE_9", command));
+    CHECK(command.target == navmap::HOUSE_9);
 
     // Junctions are not valid targets.
-    CHECK(!protocol::parse("FIRE:JUNCTION_A", command));
-    CHECK(!protocol::parse("FIRE:HOUSE_9", command));
-    // HOUSE_5 would collide with WATER_STATION in the node table.
-    CHECK(!protocol::parse("FIRE:HOUSE_5", command));
+    CHECK(!protocol::parse("FIRE:JUNCTION_A_LEFT", command));
     CHECK(!protocol::parse("FIRE:HOUSE_0", command));
     CHECK(!protocol::parse("FIRE:HOUSE_", command));
     CHECK(!protocol::parse("FIRE:house_1", command));
@@ -318,7 +319,9 @@ void testProtocolHouseName() {
     CHECK(std::strcmp(buffer, "HOUSE_1") == 0);
     CHECK(protocol::houseName(navmap::HOUSE_4, buffer, sizeof(buffer)));
     CHECK(std::strcmp(buffer, "HOUSE_4") == 0);
-    CHECK(!protocol::houseName(navmap::JUNCTION_A, buffer, sizeof(buffer)));
+    CHECK(protocol::houseName(navmap::HOUSE_9, buffer, sizeof(buffer)));
+    CHECK(std::strcmp(buffer, "HOUSE_9") == 0);
+    CHECK(!protocol::houseName(navmap::JUNCTION_A_LEFT, buffer, sizeof(buffer)));
     CHECK(!protocol::houseName(navmap::WATER_STATION, buffer, sizeof(buffer)));
     CHECK(!protocol::houseName(navmap::HOUSE_1, buffer, 4));
 }

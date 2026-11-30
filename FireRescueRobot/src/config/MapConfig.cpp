@@ -8,13 +8,28 @@ namespace {
 //
 // Layout (compass on the floor plan):
 //
-//            HOUSE_1        HOUSE_2
-//               |              |
-//   FIRE_STATION-- JUNCTION_A -- JUNCTION_B
-//               |              |
-//          JUNCTION_C       HOUSE_3
-//            |     |
-//       HOUSE_4  WATER_STATION
+//   HOUSE_1      HOUSE_2      HOUSE_3
+//      |            |            |
+//   J_A_LEFT --- J_A_CENTER --- J_A_RIGHT
+//      |            |            |
+//   BRANCH_L4        |         BRANCH_R5
+//      |            |            |
+//   BRANCH_L6        |         BRANCH_R7
+//      |            |            |
+//   J_B_LEFT --- J_B_CENTER --- J_B_RIGHT
+//      |            |            |
+//   BRANCH_L8        |         BRANCH_R9
+//      |            |            |
+//   J_C_LEFT --- J_C_CENTER --- J_C_RIGHT
+//      |                         |
+//   WATER_STATION             FIRE_STATION
+//
+// HOUSE_4 -- BRANCH_L4  (west)
+// HOUSE_5 -- BRANCH_R5  (east)
+// HOUSE_6 -- BRANCH_L6  (west)
+// HOUSE_7 -- BRANCH_R7  (east)
+// HOUSE_8 -- BRANCH_L8  (west)
+// HOUSE_9 -- BRANCH_R9  (east)
 //
 // Rules enforced by MapManager::validate():
 //   1. every destination has exactly one edge (dead-end driveway)
@@ -25,14 +40,44 @@ namespace {
 // Register each edge once; MapManager treats every edge as bidirectional.
 // ---------------------------------------------------------------------------
 const MapEdge EDGES[] = {
-    {FIRE_STATION, JUNCTION_A, Dir::EAST},
-    {JUNCTION_A, HOUSE_1, Dir::NORTH},
-    {JUNCTION_A, JUNCTION_B, Dir::EAST},
-    {JUNCTION_B, HOUSE_2, Dir::NORTH},
-    {JUNCTION_B, HOUSE_3, Dir::SOUTH},
-    {JUNCTION_A, JUNCTION_C, Dir::SOUTH},
-    {JUNCTION_C, HOUSE_4, Dir::EAST},
-    {JUNCTION_C, WATER_STATION, Dir::SOUTH},
+    // Bottom row: Home on the right, water station on the left.
+    {FIRE_STATION, JUNCTION_C_RIGHT, Dir::WEST},
+    {WATER_STATION, JUNCTION_C_LEFT, Dir::EAST},
+    {JUNCTION_C_LEFT, JUNCTION_C_CENTER, Dir::EAST},
+    {JUNCTION_C_CENTER, JUNCTION_C_RIGHT, Dir::EAST},
+
+    // Lower verticals and the bottom houses.
+    {JUNCTION_C_LEFT, BRANCH_L8, Dir::NORTH},
+    {BRANCH_L8, JUNCTION_B_LEFT, Dir::NORTH},
+    {BRANCH_L8, HOUSE_8, Dir::WEST},
+    {JUNCTION_C_CENTER, JUNCTION_B_CENTER, Dir::NORTH},
+    {JUNCTION_C_RIGHT, BRANCH_R9, Dir::NORTH},
+    {BRANCH_R9, JUNCTION_B_RIGHT, Dir::NORTH},
+    {BRANCH_R9, HOUSE_9, Dir::EAST},
+
+    // Rung B.
+    {JUNCTION_B_LEFT, JUNCTION_B_CENTER, Dir::EAST},
+    {JUNCTION_B_CENTER, JUNCTION_B_RIGHT, Dir::EAST},
+
+    // Middle verticals and the middle houses.
+    {JUNCTION_B_LEFT, BRANCH_L6, Dir::NORTH},
+    {BRANCH_L6, BRANCH_L4, Dir::NORTH},
+    {BRANCH_L6, HOUSE_6, Dir::WEST},
+    {BRANCH_L4, JUNCTION_A_LEFT, Dir::NORTH},
+    {BRANCH_L4, HOUSE_4, Dir::WEST},
+    {JUNCTION_B_CENTER, JUNCTION_A_CENTER, Dir::NORTH},
+    {JUNCTION_B_RIGHT, BRANCH_R7, Dir::NORTH},
+    {BRANCH_R7, BRANCH_R5, Dir::NORTH},
+    {BRANCH_R7, HOUSE_7, Dir::EAST},
+    {BRANCH_R5, JUNCTION_A_RIGHT, Dir::NORTH},
+    {BRANCH_R5, HOUSE_5, Dir::EAST},
+
+    // Rung A and the top houses.
+    {JUNCTION_A_LEFT, JUNCTION_A_CENTER, Dir::EAST},
+    {JUNCTION_A_CENTER, JUNCTION_A_RIGHT, Dir::EAST},
+    {JUNCTION_A_LEFT, HOUSE_1, Dir::NORTH},
+    {JUNCTION_A_CENTER, HOUSE_2, Dir::NORTH},
+    {JUNCTION_A_RIGHT, HOUSE_3, Dir::NORTH},
 };
 
 constexpr uint8_t EDGE_COUNT = sizeof(EDGES) / sizeof(EDGES[0]);
@@ -45,13 +90,30 @@ struct NodeInfo {
 
 const NodeInfo NODES[NODE_COUNT] = {
     {"FIRE_STATION", 0},
-    {"JUNCTION_A", 0xFF},
-    {"JUNCTION_B", 0xFF},
-    {"JUNCTION_C", 0xFF},
+    {"JUNCTION_A_LEFT", 0xFF},
+    {"JUNCTION_A_CENTER", 0xFF},
+    {"JUNCTION_A_RIGHT", 0xFF},
+    {"JUNCTION_B_LEFT", 0xFF},
+    {"JUNCTION_B_CENTER", 0xFF},
+    {"JUNCTION_B_RIGHT", 0xFF},
+    {"JUNCTION_C_LEFT", 0xFF},
+    {"JUNCTION_C_CENTER", 0xFF},
+    {"JUNCTION_C_RIGHT", 0xFF},
+    {"BRANCH_L4", 0xFF},
+    {"BRANCH_L6", 0xFF},
+    {"BRANCH_R5", 0xFF},
+    {"BRANCH_R7", 0xFF},
+    {"BRANCH_L8", 0xFF},
+    {"BRANCH_R9", 0xFF},
     {"HOUSE_1", 0},
     {"HOUSE_2", 0},
     {"HOUSE_3", 0},
     {"HOUSE_4", 0},
+    {"HOUSE_5", 0},
+    {"HOUSE_6", 0},
+    {"HOUSE_7", 0},
+    {"HOUSE_8", 0},
+    {"HOUSE_9", 0},
     {"WATER_STATION", 0},
 };
 

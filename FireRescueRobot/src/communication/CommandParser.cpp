@@ -39,8 +39,7 @@ bool parseHouse(const char* text, navmap::NodeId& out) {
 
     const uint8_t offset = static_cast<uint8_t>(digit - '1');
     const uint8_t raw = static_cast<uint8_t>(navmap::HOUSE_1) + offset;
-    // HOUSE_5+ would collide with WATER_STATION; houses are HOUSE_1..HOUSE_4.
-    if (raw > static_cast<uint8_t>(navmap::HOUSE_4)) return false;
+    if (raw > static_cast<uint8_t>(navmap::HOUSE_9)) return false;
 
     const navmap::NodeId node = static_cast<navmap::NodeId>(raw);
     if (!navmap::isDestination(node)) return false;
@@ -141,7 +140,7 @@ bool parse(const char* line, Command& out) {
 }
 
 bool houseName(navmap::NodeId node, char* buffer, uint8_t size) {
-    if (node < navmap::HOUSE_1 || node > navmap::HOUSE_4) return false;
+    if (node < navmap::HOUSE_1 || node > navmap::HOUSE_9) return false;
     if (size < 8) return false;
     const uint8_t index = static_cast<uint8_t>(node - navmap::HOUSE_1) + 1;
     buffer[0] = 'H';

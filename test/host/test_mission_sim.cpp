@@ -169,6 +169,17 @@ struct Robot {
         return true;
     }
 
+    uint8_t junctionCount(navmap::NodeId from, navmap::NodeId to) {
+        nav::Route route;
+        if (!nav::PathPlanner::plan(from, to, navmap::Dir::EAST, route)) return 0;
+        return route.count > 0 ? static_cast<uint8_t>(route.count - 1) : 0;
+    }
+
+    void advanceTo(navmap::NodeId from, navmap::NodeId to) {
+        const uint8_t count = junctionCount(from, to);
+        for (uint8_t i = 0; i < count; ++i) advanceJunction();
+    }
+
     void injectEnd() {
         arrival.injectEnd();
         run(100);
@@ -211,10 +222,8 @@ void testNormalMission() {
     robot.command("FIRE:HOUSE_3");
     CHECK(isState(robot, SystemState::DISPATCH));
 
-    // FIRE_STATION -> JUNCTION_A -> JUNCTION_B -> HOUSE_3 : two junctions.
-    robot.advanceJunction();
+    robot.advanceTo(navmap::FIRE_STATION, navmap::HOUSE_3);
     CHECK(isState(robot, SystemState::DISPATCH));
-    robot.advanceJunction();
 
     robot.injectEnd();
     CHECK(isState(robot, SystemState::FIRE_CHECK));
@@ -233,10 +242,7 @@ void testNormalMission() {
     // Terminal hold, then RETURN.
     CHECK(robot.runUntil(SystemState::RETURN, 3000));
 
-    // HOUSE_3 -> JUNCTION_B -> JUNCTION_A -> FIRE_STATION : two junctions,
-    // no bars at the station.
-    robot.advanceJunction();
-    robot.advanceJunction();
+    robot.advanceTo(navmap::HOUSE_3, navmap::FIRE_STATION);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::IDLE));
 }
@@ -250,7 +256,7 @@ void testFalseAlarm() {
     robot.begin();
     robot.command("HOME");
     robot.command("FIRE:HOUSE_1");
-    robot.advanceJunction();
+    robot.advanceTo(navmap::FIRE_STATION, navmap::HOUSE_1);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::FIRE_CHECK));
 
@@ -259,13 +265,13 @@ void testFalseAlarm() {
                              cfg::FIRE_CHECK_TIMEOUT_MS + 500));
 
     CHECK(robot.runUntil(SystemState::RETURN, 3000));
-    robot.advanceJunction();
+    robot.advanceTo(navmap::HOUSE_1, navmap::FIRE_STATION);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::IDLE));
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 4: water refill, then resume suppression
+// Scenario 3: water refill, then resume suppression
 // ---------------------------------------------------------------------------
 void testWaterRefill() {
     std::printf("-- water refill: HOUSE_3 -> WATER_STATION -> HOUSE_3\n");
@@ -275,8 +281,7 @@ void testWaterRefill() {
     robot.flame.simulate(true);
     robot.command("FIRE:HOUSE_3");
 
-    robot.advanceJunction();
-    robot.advanceJunction();
+    robot.advanceTo(navmap::FIRE_STATION, navmap::HOUSE_3);
     robot.injectEnd();
     CHECK(robot.runUntil(SystemState::SUPPRESS,
                          cfg::AIM_MAX_STEPS * (cfg::AIM_STEP_MS + 50) + 500));
@@ -287,10 +292,7 @@ void testWaterRefill() {
     CHECK(!robot.pumpRunning());
     CHECK(isState(robot, SystemState::WATER_REFILL));
 
-    // HOUSE_3 -> JUNCTION_B -> JUNCTION_A -> JUNCTION_C -> WATER_STATION
-    robot.advanceJunction();
-    robot.advanceJunction();
-    robot.advanceJunction();
+    robot.advanceTo(navmap::HOUSE_3, navmap::WATER_STATION);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::WATER_REFILL));
 
@@ -302,16 +304,14 @@ void testWaterRefill() {
     CHECK(isState(robot, SystemState::RETURN_TO_FIRE));
 
     // Back to HOUSE_3 and resume.
-    robot.advanceJunction();
-    robot.advanceJunction();
-    robot.advanceJunction();
+    robot.advanceTo(navmap::WATER_STATION, navmap::HOUSE_3);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::SUPPRESS));
     CHECK(robot.pumpRunning());
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 5: emergency stop
+// Scenario 4: emergency stop
 // ---------------------------------------------------------------------------
 void testEmergencyStop() {
     std::printf("-- emergency stop and reset\n");
@@ -339,7 +339,7 @@ void testEmergencyStop() {
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 6: pump safety
+// Scenario 5: pump safety
 // ---------------------------------------------------------------------------
 void testPumpSafetyOnEmptyTank() {
     std::printf("-- empty tank never sprays\n");
@@ -349,7 +349,7 @@ void testPumpSafetyOnEmptyTank() {
     robot.flame.simulate(true);
     robot.water.simulate(0);  // already empty
     robot.command("FIRE:HOUSE_1");
-    robot.advanceJunction();
+    robot.advanceTo(navmap::FIRE_STATION, navmap::HOUSE_1);
     robot.injectEnd();
 
     // The fire is present but the tank is dry: the pump must never energise,
@@ -365,7 +365,7 @@ void testPumpSafetyOnEmptyTank() {
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 7: no dispatch without HOME
+// Scenario 6: no dispatch without HOME
 // ---------------------------------------------------------------------------
 void testPositionGate() {
     std::printf("-- dispatch is refused before HOME\n");
@@ -376,12 +376,14 @@ void testPositionGate() {
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 8: every house completes a full round trip
+// Scenario 7: every house completes a full round trip
 // ---------------------------------------------------------------------------
 void testEveryHouseRoundTrip() {
     std::printf("-- every house round trip\n");
-    const navmap::NodeId houses[] = {navmap::HOUSE_1, navmap::HOUSE_2,
-                                     navmap::HOUSE_3, navmap::HOUSE_4};
+    const navmap::NodeId houses[] = {
+        navmap::HOUSE_1, navmap::HOUSE_2, navmap::HOUSE_3,
+        navmap::HOUSE_4, navmap::HOUSE_5, navmap::HOUSE_6,
+        navmap::HOUSE_7, navmap::HOUSE_8, navmap::HOUSE_9};
 
     for (navmap::NodeId house : houses) {
         Robot robot;
@@ -398,8 +400,7 @@ void testEveryHouseRoundTrip() {
                       static_cast<int>(house - navmap::HOUSE_1) + 1);
         robot.command(line);
 
-        // Outbound: every intermediate leg ends at a junction.
-        for (uint8_t i = 0; i + 1 < route.count; ++i) robot.advanceJunction();
+        robot.advanceTo(navmap::FIRE_STATION, house);
         robot.injectEnd();
         CHECK(isState(robot, SystemState::FIRE_CHECK));
 
@@ -409,7 +410,7 @@ void testEveryHouseRoundTrip() {
         CHECK(robot.runUntil(SystemState::SUCCESS, cfg::FLAME_CLEAR_MS + 500));
 
         CHECK(robot.runUntil(SystemState::RETURN, 3000));
-        for (uint8_t i = 0; i + 1 < route.count; ++i) robot.advanceJunction();
+        robot.advanceTo(house, navmap::FIRE_STATION);
         robot.injectEnd();
         CHECK(isState(robot, SystemState::IDLE));
     }

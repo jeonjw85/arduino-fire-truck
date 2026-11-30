@@ -106,7 +106,7 @@ FireRescueRobot/
 
 `MapConfig`, `MapManager`, `PathPlanner`, `BandDetector`, `ArrivalDetector`, `CommandParser`는 Arduino API를 쓰지 않으므로 `test/host`에서 그대로 검증한다.
 
-나머지 모듈은 `test/host/shim`의 최소 Arduino shim 위에서 **실제 소스를 그대로 컴파일**해 전체 미션을 시뮬레이션한다(8 시나리오). 핀 계층만 가짜이므로 상태 머신·안전 로직·펌프 제어가 실제 코드 그대로 검증된다.
+나머지 모듈은 `test/host/shim`의 최소 Arduino shim 위에서 **실제 소스를 그대로 컴파일**해 전체 미션을 시뮬레이션한다(7 시나리오). 핀 계층만 가짜이므로 상태 머신·안전 로직·펌프 제어가 실제 코드 그대로 검증된다.
 
 ### 모듈 책임
 
@@ -141,14 +141,14 @@ FireRescueRobot/
 
 | 스위트 | 대상 | 체크 수 |
 |---|---|---|
-| `test_map_and_path` | 지도 검증, BFS, 회전 판정, 역순 복귀 | 184 |
+| `test_map_and_path` | 지도 검증, BFS, 회전 판정, 역순 복귀 | 582 |
 | `test_band_detector` | 교차로 중복 카운트 방지 4중 가드 | 94 |
 | `test_sensors` | **LineSensor, FlameSensor, WaterLevelSensor** | 60 |
 | `test_actuators` | **MotorController, PumpController** (펄스 매핑, 릴레이 극성, 안전) | 51 |
-| `test_arrival_and_protocol` | 도착 코드, 줄 프로토콜 | 86 |
-| `test_mission_sim` | 전체 미션 7 시나리오 (실제 펌웨어 + Arduino shim) | 79 |
+| `test_arrival_and_protocol` | 도착 코드, 줄 프로토콜 | 90 |
+| `test_mission_sim` | 전체 미션 7 시나리오 (실제 펌웨어 + Arduino shim) | 119 |
 
-합계 **554 checks, 0 failure**.
+합계 **996 checks, 0 failure**.
 
 ### 실물 테스트 (Arduino)
 
@@ -167,7 +167,7 @@ FireRescueRobot/
 | 계층 | 명령/문서 | 결과 |
 |---|---|---|
 | 펌웨어 | `arduino-cli compile --fqbn arduino:avr:uno .` | Flash 50%, SRAM 69% |
-| 벤치 리허설 | `docs/test-scenarios.md` B1~B7 (`BENCH:1` + `SIM:*`) | 수동 |
+| 벤치 리허설 | `docs/test-scenarios.md` B1~B5 (`BENCH:1` + `SIM:*`) | 수동 |
 | 실물 통합 | `docs/test-scenarios.md` C1~C8 | 수동 |
 | 안전 | `docs/test-scenarios.md` D1~D7 | 수동 |
 
@@ -175,9 +175,16 @@ FireRescueRobot/
 
 `src/config/MapConfig.cpp`의 `EDGES[]`와 `NODES[]`만 수정한다.
 
+현재 지도는 3열 구조임. 위쪽에 HOUSE_1~3, 중간에 HOUSE_4~7, 아래에 HOUSE_8~9가 붙어 있음. 맨 아래 왼쪽이 급수소이고 오른쪽이 소방서임.
+
+HOUSE_1은 위쪽 왼쪽, HOUSE_2는 위쪽 중앙, HOUSE_3은 위쪽 오른쪽임.
+HOUSE_4와 HOUSE_6은 왼쪽 중간 위와 아래, HOUSE_5와 HOUSE_7은 오른쪽 중간 위와 아래임.
+HOUSE_8은 왼쪽 아래, HOUSE_9는 오른쪽 아래임.
+
 ```cpp
 const MapEdge EDGES[] = {
-    {FIRE_STATION, JUNCTION_A, Dir::EAST},
+    {FIRE_STATION, JUNCTION_C_RIGHT, Dir::WEST},
+    {WATER_STATION, JUNCTION_C_LEFT, Dir::EAST},
     ...
 };
 ```
@@ -197,5 +204,5 @@ const MapEdge EDGES[] = {
 | D8 | 네오카 V2의 IR LED 위치. KY-026 사용 시 해당 부품 제거 필요 (D9는 미사용) |
 | D0/D1 | USB와 공유. 업로드 시 HC-06 TXD 분리, 시리얼 모니터 사용 불가 |
 | 교차로 물리 ID | 5채널 디지털 센서로는 불가능. 경로 추적 + 라인 끝으로 대체 |
-| 급수 완료 | 자동 급수 장치가 없으면 `REFILL:DONE` 필요. 시간 경과만으로 성공 처리하지 않음 |
+| 급수 완료 | 급수소가 3초 채우고, 로봇은 수위 회복 후 3초 대기해 출발함. 수동은 `REFILL:DONE` |
 | 회전 정확도 | 시간 기반(`TURN_90_MS`). 자이로 없음 → 실측 보정 필수 |
