@@ -36,7 +36,7 @@ constexpr uint8_t PIN_LED_DONE = 7;
 constexpr uint8_t PIN_RC522_SS = 10;
 constexpr uint8_t PIN_RC522_RST = 9;
 
-constexpr uint32_t FILL_MS = 10000;
+constexpr uint32_t FILL_MS = 3000;
 constexpr uint32_t COOLDOWN_MS = 30000;
 constexpr uint32_t TAG_RELEASE_MS = 500;
 constexpr uint32_t POLL_MS = 100;

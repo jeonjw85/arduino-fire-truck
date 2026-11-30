@@ -105,6 +105,8 @@ constexpr bool AIM_ENABLED = true;
 constexpr uint16_t WATER_LOW_THRESHOLD = 300;  // ADC value, calibrate
 constexpr uint16_t WATER_HYSTERESIS = 60;
 constexpr uint32_t REFILL_TIMEOUT_MS = 30000;
+// Wait this long after the tank reads full before leaving the water station.
+constexpr uint32_t REFILL_SETTLE_MS = 3000;
 
 // ---------------------------------------------------------------------------
 // Pump

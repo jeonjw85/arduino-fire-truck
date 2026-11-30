@@ -164,6 +164,7 @@ void RescueController::startMission(navmap::NodeId target, uint32_t now) {
     pumpAttempts_ = 0;
     pumpRetryPending_ = false;
     refillPhase_ = RefillPhase::DONE;
+    refillFull_ = false;
     aimSteps_ = 0;
     aiming_ = false;
     flameSeen_ = false;
@@ -194,6 +195,7 @@ void RescueController::onRouteEvent(RouteDriver::Event event, uint32_t now) {
             } else if (deps_.states.is(SystemState::WATER_REFILL)) {
                 refillPhase_ = RefillPhase::WAITING;
                 refillWaitSince_ = now;
+                refillFull_ = false;
                 deps_.bluetooth.debug("REFILL=WAIT");
 
             } else if (deps_.states.is(SystemState::RETURN_TO_FIRE)) {
@@ -398,6 +400,7 @@ void RescueController::beginRefill(uint32_t now) {
     const navmap::NodeId from = deps_.route.currentNode();
     deps_.route.abort();
     refillWaitSince_ = now;
+    refillFull_ = false;
 
     // Already at the water station (second refill of the same mission):
     // no travel is needed, go straight to waiting.
@@ -427,12 +430,22 @@ void RescueController::updateWaterRefill(uint32_t now) {
         case RefillPhase::WAITING: {
             // Refill is complete only when the sensor recovers or the
             // operator confirms. Elapsed time alone is never success.
-            if (!deps_.water.isLow()) {
-                refillPhase_ = RefillPhase::DONE;
+            if (deps_.water.isLow()) {
+                refillFull_ = false;
+                if ((now - refillWaitSince_) >= cfg::REFILL_TIMEOUT_MS) {
+                    finishMission("FAILED", SystemState::FAILED, now);
+                }
                 break;
             }
-            if ((now - refillWaitSince_) >= cfg::REFILL_TIMEOUT_MS) {
-                finishMission("FAILED", SystemState::FAILED, now);
+
+            // Let the water settle before leaving.
+            if (!refillFull_) {
+                refillFull_ = true;
+                refillFullAt_ = now;
+                deps_.bluetooth.debug("REFILL=FULL");
+            }
+            if ((now - refillFullAt_) >= cfg::REFILL_SETTLE_MS) {
+                refillPhase_ = RefillPhase::DONE;
             }
             break;
         }

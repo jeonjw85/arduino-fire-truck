@@ -102,6 +102,8 @@ class RescueController {
     // Refill.
     RefillPhase refillPhase_ = RefillPhase::DONE;
     uint32_t refillWaitSince_ = 0;
+    bool refillFull_ = false;
+    uint32_t refillFullAt_ = 0;
 
     // Terminal states hold briefly so RESULT is transmitted before RETURN.
     static constexpr uint32_t TERMINAL_HOLD_MS = 500;

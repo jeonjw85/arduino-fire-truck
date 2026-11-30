@@ -294,10 +294,11 @@ void testWaterRefill() {
     robot.injectEnd();
     CHECK(isState(robot, SystemState::WATER_REFILL));
 
-    // Operator confirms the refill.
+    // Sensor recovery starts the settle delay.
     robot.water.clearSimulation();
-    robot.command("REFILL:DONE");
-    robot.run(60);
+    robot.run(cfg::REFILL_SETTLE_MS - 100);
+    CHECK(isState(robot, SystemState::WATER_REFILL));
+    robot.run(200);
     CHECK(isState(robot, SystemState::RETURN_TO_FIRE));
 
     // Back to HOUSE_3 and resume.
