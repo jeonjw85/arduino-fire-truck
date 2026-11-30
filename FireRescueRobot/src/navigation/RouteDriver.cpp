@@ -53,7 +53,11 @@ void RouteDriver::beginLeg(uint32_t now) {
         phase_ = Phase::DRIVE;
         follower_.clearLineLost();
         follower_.setBaseSpeed(cfg::BASE_SPEED);
-        junctions_.suppressFor(cfg::JUNCTION_COOLDOWN_MS);
+        // Do not blind the detector on the first leg: a junction close to the
+        // start would otherwise be driven past during the cooldown.
+        if (legIndex_ > 0) {
+            junctions_.suppressFor(cfg::JUNCTION_COOLDOWN_MS);
+        }
         return;
     }
 
