@@ -84,7 +84,14 @@ void RouteDriver::updateArrival(uint32_t now) {
     // On the bench the driveway bars arrive as SIM:BAR / SIM:END commands, so
     // the sensor must not be sampled (there is no printed driveway).
     if (!benchMode_) {
-        follower_.update();
+        if (sensor_.lineVisible()) {
+            follower_.update();
+        } else {
+            // Keep creeping straight across short gaps so ArrivalDetector owns
+            // the end-of-driveway decision (ARRIVAL_END_MS) instead of
+            // LineFollower cutting off early at LINE_LOST_GRACE_MS.
+            motors_.forward(cfg::ARRIVAL_SPEED);
+        }
         arrival_.update(now, sensor_.allBlack(), sensor_.lineVisible());
     }
 
@@ -103,23 +110,6 @@ void RouteDriver::updateArrival(uint32_t now) {
                 break;
         }
         return;
-    }
-
-    if (!benchMode_ && follower_.lineLost()) {
-        // The driveway line physically ends at the destination. Decide from
-        // what was counted, which also covers destinations with no markers
-        // (the fire station has arrival code 0):
-        //   bars == expected -> the line ended where it should: arrived
-        //   bars == 0        -> no marker at all: the robot left the driveway
-        //   otherwise        -> wrong driveway
-        if (!cfg::ARRIVAL_CODE_ENABLED || arrival_.bars() == arrival_.expected()) {
-            currentNode_ = route_->goal;
-            finish(Event::ARRIVED);
-        } else if (arrival_.bars() == 0) {
-            finish(Event::LINE_LOST);
-        } else {
-            finish(Event::WRONG_DESTINATION);
-        }
     }
 }
 

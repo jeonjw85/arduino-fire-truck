@@ -8,7 +8,7 @@ void BluetoothManager::begin() {
 
     // Announce readiness. STATUS:IDLE is also the documented "boot complete"
     // message, so the phone knows the link is alive.
-    sendRaw("STATUS:IDLE");
+    Serial.print(F("STATUS:IDLE\n"));
 }
 
 void BluetoothManager::update(uint32_t now) {
@@ -24,7 +24,7 @@ void BluetoothManager::update(uint32_t now) {
                 overrun_ = false;
                 length_ = 0;
                 ++badLines_;
-                sendError("BAD_COMMAND");
+                Serial.print(F("ERROR:BAD_COMMAND\n"));
                 continue;
             }
             if (length_ == 0) continue;
@@ -34,15 +34,17 @@ void BluetoothManager::update(uint32_t now) {
             if (protocol::parse(line_, command)) {
                 if (!enqueue(command)) {
                     ++droppedCommands_;
-                    sendError("BUSY");
+                    Serial.print(F("ERROR:BUSY\n"));
                 }
             } else {
                 ++badLines_;
-                sendError("BAD_COMMAND");
+                Serial.print(F("ERROR:BAD_COMMAND\n"));
             }
             length_ = 0;
             continue;
         }
+
+        if (overrun_) continue;
 
         if (length_ < sizeof(line_) - 1) {
             line_[length_++] = c;
@@ -56,7 +58,17 @@ void BluetoothManager::update(uint32_t now) {
 }
 
 bool BluetoothManager::enqueue(const Command& command) {
-    if (count_ >= cfg::BT_COMMAND_QUEUE_SIZE) return false;
+    if (count_ >= cfg::BT_COMMAND_QUEUE_SIZE) {
+        // Emergency STOP must never be dropped when the queue is saturated.
+        if (command.type == Command::Type::STOP) {
+            head_ = 0;
+            tail_ = 1 % cfg::BT_COMMAND_QUEUE_SIZE;
+            count_ = 1;
+            queue_[0] = command;
+            return true;
+        }
+        return false;
+    }
     queue_[tail_] = command;
     tail_ = static_cast<uint8_t>((tail_ + 1) % cfg::BT_COMMAND_QUEUE_SIZE);
     ++count_;
@@ -79,32 +91,32 @@ void BluetoothManager::println(const char* text) {
 void BluetoothManager::sendRaw(const char* text) { println(text); }
 
 void BluetoothManager::sendAck(navmap::NodeId house) {
-    Serial.print("ACK:");
+    Serial.print(F("ACK:"));
     Serial.print(navmap::nodeName(house));
     Serial.print('\n');
 }
 
 void BluetoothManager::sendStatus(const char* status) {
-    Serial.print("STATUS:");
+    Serial.print(F("STATUS:"));
     Serial.print(status);
     Serial.print('\n');
 }
 
 void BluetoothManager::sendResult(const char* result) {
-    Serial.print("RESULT:");
+    Serial.print(F("RESULT:"));
     Serial.print(result);
     Serial.print('\n');
 }
 
 void BluetoothManager::sendError(const char* code) {
-    Serial.print("ERROR:");
+    Serial.print(F("ERROR:"));
     Serial.print(code);
     Serial.print('\n');
 }
 
 void BluetoothManager::debug(const char* text) {
     if (!debugEnabled_) return;
-    Serial.print("DBG:");
+    Serial.print(F("DBG:"));
     Serial.print(text);
     Serial.print('\n');
 }

@@ -10,8 +10,8 @@
 namespace pins {
 
 // --- Bluetooth (HC-06), hardware serial ---
-constexpr uint8_t BT_RX = 0;  // HC-06 TXD -> voltage divider -> D0
-constexpr uint8_t BT_TX = 1;  // HC-06 RXD <- D1
+constexpr uint8_t BT_RX = 0;  // HC-06 TXD (3.3V) -> D0 (direct)
+constexpr uint8_t BT_TX = 1;  // D1 (5V) -> 1k/2k voltage divider -> HC-06 RXD (3.3V)
 
 // --- Water pump relay ---
 constexpr uint8_t RELAY = 6;

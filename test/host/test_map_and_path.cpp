@@ -35,10 +35,6 @@ using navmap::Dir;
 using navmap::NodeId;
 using navmap::Turn;
 
-const char* turnOf(const nav::Route& route, uint8_t index) {
-    return navmap::turnName(route.legs[index].turn);
-}
-
 void testMapValidation() {
     std::printf("-- map validation\n");
     navmap::MapManager manager;
@@ -82,13 +78,13 @@ void testRouteToHouse9() {
     std::printf("-- route FIRE_STATION -> HOUSE_9\n");
     nav::Route route;
     CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, navmap::HOUSE_9,
-                                 Dir::EAST, route));
+                                 navmap::START_HEADING, route));
     // FIRE_STATION -> JUNCTION_C_RIGHT -> BRANCH_R9 -> HOUSE_9
     CHECK_EQ(3, route.count);
     if (route.count == 3) {
         CHECK(route.legs[0].from == navmap::FIRE_STATION);
         CHECK(route.legs[0].to == navmap::JUNCTION_C_RIGHT);
-        CHECK(route.legs[0].turn == Turn::BACK);
+        CHECK(route.legs[0].turn == Turn::STRAIGHT);
         CHECK(route.legs[1].to == navmap::BRANCH_R9);
         CHECK(route.legs[1].turn == Turn::RIGHT);
         CHECK(route.legs[2].to == navmap::HOUSE_9);
@@ -101,11 +97,11 @@ void testRouteToHouse2() {
     std::printf("-- route FIRE_STATION -> HOUSE_2\n");
     nav::Route route;
     CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, navmap::HOUSE_2,
-                                 Dir::EAST, route));
+                                 navmap::START_HEADING, route));
     // FIRE_STATION -> C_RIGHT -> C_CENTER -> B_CENTER -> A_CENTER -> HOUSE_2
     CHECK_EQ(5, route.count);
     if (route.count == 5) {
-        CHECK(route.legs[0].turn == Turn::BACK);
+        CHECK(route.legs[0].turn == Turn::STRAIGHT);
         CHECK(route.legs[1].turn == Turn::STRAIGHT);
         CHECK(route.legs[2].turn == Turn::RIGHT);
         CHECK(route.legs[3].turn == Turn::STRAIGHT);
@@ -119,11 +115,11 @@ void testRouteToWaterStation() {
     std::printf("-- route FIRE_STATION -> WATER_STATION\n");
     nav::Route route;
     CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, navmap::WATER_STATION,
-                                 Dir::EAST, route));
+                                 navmap::START_HEADING, route));
     // FIRE_STATION -> C_RIGHT -> C_CENTER -> C_LEFT -> WATER_STATION
     CHECK_EQ(4, route.count);
     if (route.count == 4) {
-        CHECK(route.legs[0].turn == Turn::BACK);
+        CHECK(route.legs[0].turn == Turn::STRAIGHT);
         CHECK(route.legs[1].turn == Turn::STRAIGHT);
         CHECK(route.legs[2].turn == Turn::STRAIGHT);
         CHECK(route.legs[3].to == navmap::WATER_STATION);
@@ -135,7 +131,7 @@ void testReturnRoute() {
     std::printf("-- reverse route HOUSE_9 -> FIRE_STATION\n");
     nav::Route outbound;
     CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, navmap::HOUSE_9,
-                                 Dir::EAST, outbound));
+                                 navmap::START_HEADING, outbound));
 
     nav::Route home;
     CHECK(nav::PathPlanner::reverse(outbound, home));
@@ -160,8 +156,8 @@ void testReverseDoubleCheck() {
         }
         nav::Route outbound;
         nav::Route home;
-        CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, target, Dir::EAST,
-                                     outbound));
+        CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, target,
+                                     navmap::START_HEADING, outbound));
         CHECK(nav::PathPlanner::reverse(outbound, home));
         CHECK_EQ(outbound.count, home.count);
         CHECK(home.start == target);
@@ -178,9 +174,9 @@ void testNoRouteToSelf() {
     std::printf("-- degenerate requests\n");
     nav::Route route;
     CHECK(!nav::PathPlanner::plan(navmap::FIRE_STATION, navmap::FIRE_STATION,
-                                  Dir::EAST, route));
-    CHECK(!nav::PathPlanner::plan(navmap::HOUSE_1, navmap::HOUSE_1, Dir::EAST,
-                                  route));
+                                  navmap::START_HEADING, route));
+    CHECK(!nav::PathPlanner::plan(navmap::HOUSE_1, navmap::HOUSE_1,
+                                  navmap::START_HEADING, route));
 }
 
 void testStartHeadingMatters() {
@@ -201,7 +197,8 @@ void testEveryDestinationReachable() {
         const NodeId node = static_cast<NodeId>(n);
         if (node == navmap::FIRE_STATION) continue;
         nav::Route route;
-        CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, node, Dir::EAST, route));
+        CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, node,
+                                     navmap::START_HEADING, route));
         CHECK(route.count > 0);
         CHECK(route.count <= cfg::MAX_ROUTE_NODES);
         CHECK(route.legs[route.count - 1].to == node);
@@ -214,7 +211,8 @@ void testMiddleLegTurnsAreConsistent() {
         const NodeId node = static_cast<NodeId>(n);
         if (node == navmap::FIRE_STATION) continue;
         nav::Route route;
-        if (!nav::PathPlanner::plan(navmap::FIRE_STATION, node, Dir::EAST, route)) {
+        if (!nav::PathPlanner::plan(navmap::FIRE_STATION, node,
+                                    navmap::START_HEADING, route)) {
             continue;
         }
         for (uint8_t i = 0; i < route.count; ++i) {

@@ -200,6 +200,28 @@ void testVeryWideJunction() {
     CHECK_EQ(1, detector.count());
 }
 
+// Regression: a brief black sample right before suppression ends must not
+// bypass Guard 1 (JUNCTION_CONFIRM_MS) on the first tick after suppression.
+void testGlitchAtSuppressionEndIgnored() {
+    std::printf("-- glitch right before suppression ends is ignored\n");
+    BandDetector detector;
+    uint32_t now = 1000;
+    detector.reset(now, false);
+    detector.suppressUntil(2000, false);
+
+    // 1 ms glitch inside the suppressed window, carrying over by 10 ms.
+    CHECK(!detector.update(1999, true));
+    CHECK(!detector.update(2000, true));
+    CHECK(!detector.update(2010, true));
+    CHECK(!detector.update(2020, false));
+    CHECK_EQ(0, detector.count());
+
+    // A genuine junction after clearing still counts once.
+    now = 2100;
+    CHECK_EQ(1, driveAcross(detector, now, 100, 120));
+    CHECK_EQ(1, detector.count());
+}
+
 // Injected bench events count immediately, repeatedly.
 void testInjection() {
     std::printf("-- injected bands count immediately\n");
@@ -223,6 +245,7 @@ int main() {
     testSuppressedBandsIgnored();
     testChatterMergedByCooldown();
     testVeryWideJunction();
+    testGlitchAtSuppressionEndIgnored();
     testInjection();
 
     std::printf("\n%d checks, %d failure(s)\n", g_checks, g_failures);

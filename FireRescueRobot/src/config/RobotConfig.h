@@ -51,12 +51,12 @@ constexpr uint16_t SERVO_MAX_US = 2000;
 // ---------------------------------------------------------------------------
 constexpr uint32_t JUNCTION_CONFIRM_MS = 55;   // all-black must persist
 constexpr uint32_t JUNCTION_COOLDOWN_MS = 450;  // ignore re-detection
-constexpr uint32_t JUNCTION_SETTLE_MS = 90;     // pause before turning
-constexpr uint8_t TURN_SPEED = 70;              // in-place rotation speed
+constexpr uint32_t JUNCTION_SETTLE_MS = 300;    // stop and settle before turning
+constexpr uint8_t TURN_SPEED = 100;             // in-place: CW 1700/1700, CCW 1300/1300
 constexpr uint32_t TURN_TIMEOUT_MS = 1200;      // abort a turn if no line
 constexpr uint32_t JUNCTION_TURN_CONFIRM_MS = 45;  // centre sees the new line
-constexpr uint32_t TURN_90_MS = 450;            // time-based 90 degree pivot
-constexpr uint32_t TURN_180_MS = 900;           // time-based 180 degree pivot
+constexpr uint32_t TURN_90_MS = 1000;           // measured 90 degree pivot
+constexpr uint32_t TURN_180_MS = 2000;          // measured 180 degree pivot
 constexpr uint32_t LEG_TIMEOUT_MS = 20000;      // max time between junctions
 
 // ---------------------------------------------------------------------------
@@ -74,13 +74,8 @@ constexpr uint8_t ARRIVAL_MAX_BARS = 8;    // sanity limit
 // int32 so the signed comparison in JunctionController behaves.
 constexpr uint32_t SUPPRESS_FOREVER_MS = 0x7FFFFFFFul;
 
-// Arrival code per destination node.
+// Arrival code per destination node (0 = arrive at the end of the driveway).
 constexpr uint8_t CODE_FIRE_STATION = 0;
-constexpr uint8_t CODE_HOUSE_1 = 1;
-constexpr uint8_t CODE_HOUSE_2 = 2;
-constexpr uint8_t CODE_HOUSE_3 = 3;
-constexpr uint8_t CODE_HOUSE_4 = 4;
-constexpr uint8_t CODE_WATER_STATION = 5;
 
 // ---------------------------------------------------------------------------
 // Flame sensing (KY-026)
@@ -112,6 +107,7 @@ constexpr uint32_t REFILL_SETTLE_MS = 3000;
 // Pump
 // ---------------------------------------------------------------------------
 constexpr bool RELAY_ACTIVE_LOW = true;  // many relay boards are active LOW
+constexpr uint32_t PUMP_MIN_ON_MS = 800;   // minimum burst before flame-out check
 constexpr uint32_t PUMP_MAX_ON_MS = 8000;
 constexpr uint32_t PUMP_RETRY_DELAY_MS = 800;
 constexpr uint8_t PUMP_MAX_ATTEMPTS = 3;
@@ -122,7 +118,7 @@ constexpr uint8_t PUMP_MAX_ATTEMPTS = 3;
 constexpr uint32_t MISSION_TIMEOUT_MS = 180000;
 
 // Maximum legs in a planned route. Each leg costs 4 bytes of SRAM per stored
-// route, so keep this close to the real course size.
-constexpr uint8_t MAX_ROUTE_NODES = 16;
+// route, so keep this close to the real course size (current map diameter = 7).
+constexpr uint8_t MAX_ROUTE_NODES = 10;
 
 }  // namespace cfg

@@ -305,10 +305,6 @@ void RescueController::runAimSweep(uint32_t now) {
 // ---------------------------------------------------------------------------
 
 void RescueController::updateDispatch(uint32_t now) {
-    if ((now - missionStartedAt_) >= cfg::MISSION_TIMEOUT_MS) {
-        enterError("MISSION_TIMEOUT", now);
-        return;
-    }
     onRouteEvent(deps_.route.update(now), now);
 }
 
@@ -355,8 +351,14 @@ void RescueController::updateSuppress(uint32_t now) {
     }
 
     if (pumpRetryPending_) {
+        if (!deps_.flame.present()) {
+            pumpRetryPending_ = false;
+            finishMission("SUCCESS", SystemState::SUCCESS, now);
+            return;
+        }
         if (static_cast<int32_t>(now - pumpRetryAt_) < 0) return;
         pumpRetryPending_ = false;
+        ++pumpAttempts_;
         deps_.pump.on(now);
         return;
     }
@@ -377,14 +379,17 @@ void RescueController::updateSuppress(uint32_t now) {
         return;
     }
 
-    if (!deps_.flame.present()) {
+    // Hold at least PUMP_MIN_ON_MS per burst so an off-centre flame latched
+    // during the FIRE_CHECK sweep is still sprayed instead of declaring
+    // SUCCESS on the first loop after returning to centre.
+    if (!deps_.flame.present() &&
+        deps_.pump.onDuration(now) >= cfg::PUMP_MIN_ON_MS) {
         finishMission("SUCCESS", SystemState::SUCCESS, now);
         return;
     }
 
     if (deps_.pump.exceededMaxOn(now)) {
         deps_.pump.off();
-        ++pumpAttempts_;
         if (pumpAttempts_ >= cfg::PUMP_MAX_ATTEMPTS) {
             finishMission("FAILED", SystemState::FAILED, now);
             return;
@@ -433,6 +438,7 @@ void RescueController::updateWaterRefill(uint32_t now) {
             if (deps_.water.isLow()) {
                 refillFull_ = false;
                 if ((now - refillWaitSince_) >= cfg::REFILL_TIMEOUT_MS) {
+                    deps_.bluetooth.sendError("REFILL_TIMEOUT");
                     finishMission("FAILED", SystemState::FAILED, now);
                 }
                 break;
@@ -516,6 +522,12 @@ void RescueController::update(uint32_t now) {
     if (deps_.states.is(SystemState::STOPPED) ||
         deps_.states.is(SystemState::ERROR)) {
         updateStoppedOrError();
+        return;
+    }
+
+    if (deps_.states.isMissionActive() &&
+        (now - missionStartedAt_) >= cfg::MISSION_TIMEOUT_MS) {
+        enterError("MISSION_TIMEOUT", now);
         return;
     }
 

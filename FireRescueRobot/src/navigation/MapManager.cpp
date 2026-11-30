@@ -3,11 +3,6 @@
 namespace navmap {
 namespace {
 
-struct QueueEntry {
-    NodeId node;
-    uint8_t cost;
-};
-
 bool hasDuplicateDirection(NodeId node) {
     uint8_t seen = 0;
     const uint8_t total = edgeCount();
@@ -107,22 +102,23 @@ MapStatus MapManager::validate() const {
 
     // BFS from the fire station to prove connectivity.
     bool visited[NODE_COUNT] = {false};
-    QueueEntry queue[NODE_COUNT];
+    NodeId queue[NODE_COUNT];
     uint8_t head = 0;
     uint8_t tail = 0;
-    queue[tail++] = {FIRE_STATION, 0};
+    queue[tail++] = FIRE_STATION;
     visited[FIRE_STATION] = true;
     uint8_t reached = 1;
 
     while (head < tail) {
-        const NodeId current = queue[head++].node;
-        Neighbor list[NODE_COUNT];
-        const uint8_t count = neighbors(current, list, NODE_COUNT);
+        const NodeId current = queue[head++];
+        // At most 4 compass directions per node (verified above).
+        Neighbor list[4];
+        const uint8_t count = neighbors(current, list, 4);
         for (uint8_t i = 0; i < count; ++i) {
             if (visited[list[i].node]) continue;
             visited[list[i].node] = true;
             ++reached;
-            if (tail < NODE_COUNT) queue[tail++] = {list[i].node, 0};
+            if (tail < NODE_COUNT) queue[tail++] = list[i].node;
         }
     }
     if (reached != NODE_COUNT) return MapStatus::DISCONNECTED;

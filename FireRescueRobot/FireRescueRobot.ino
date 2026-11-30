@@ -122,7 +122,7 @@ void loop() {
     }
 
     if ((now - g_lastLoopAt) > cfg::LOOP_WARN_MS) {
-        g_lastLoopAt = now;
         g_bluetooth.debug("SLOW_LOOP");
     }
+    g_lastLoopAt = now;
 }

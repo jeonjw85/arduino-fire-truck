@@ -56,7 +56,9 @@ State state = State::IDLE;
 uint32_t stateSince = 0;
 uint32_t lastPoll = 0;
 uint32_t tagAbsentSince = 0;
+bool tagAbsentActive = false;
 bool tagPresent = false;
+bool tagReleased = true;
 bool blinkOn = false;
 uint32_t lastBlink = 0;
 
@@ -112,6 +114,7 @@ void stopFill(uint32_t now) {
     relayWrite(false);
     state = State::COOLDOWN;
     stateSince = now;
+    tagReleased = false;
     blinkOn = false;
     lastBlink = now;
     leds(false, false, true);
@@ -120,22 +123,35 @@ void stopFill(uint32_t now) {
     Serial.println(F(" s"));
 }
 
+// Wakes both IDLE and HALTed ISO14443-A tags so presence stays accurate while
+// the robot remains parked over the reader (PICC_IsNewCardPresent sends REQA,
+// which ignores HALTed tags and would falsely report absence or deadlock a
+// robot that returns during cooldown).
+bool detectCard() {
+    byte atqa[2];
+    byte atqaSize = sizeof(atqa);
+    rfid.PCD_WriteRegister(MFRC522::TxModeReg, 0x00);
+    rfid.PCD_WriteRegister(MFRC522::RxModeReg, 0x00);
+    rfid.PCD_WriteRegister(MFRC522::ModWidthReg, 0x26);
+    const MFRC522::StatusCode status = rfid.PICC_WakeupA(atqa, &atqaSize);
+    return status == MFRC522::STATUS_OK || status == MFRC522::STATUS_COLLISION;
+}
+
 void pollTag(uint32_t now) {
     if (now - lastPoll < POLL_MS) return;
     lastPoll = now;
 
-    if (!rfid.PICC_IsNewCardPresent()) {
+    if (!detectCard() || !rfid.PICC_ReadCardSerial()) {
         tagPresent = false;
-        if (tagAbsentSince == 0) tagAbsentSince = now;
-        return;
-    }
-    if (!rfid.PICC_ReadCardSerial()) {
-        tagPresent = false;
+        if (!tagAbsentActive) {
+            tagAbsentActive = true;
+            tagAbsentSince = now;
+        }
         return;
     }
 
     tagPresent = true;
-    tagAbsentSince = 0;
+    tagAbsentActive = false;
     const bool valid = uidMatches(rfid.uid);
     if (!valid) {
         printUid(rfid.uid);
@@ -161,9 +177,11 @@ void updateState(uint32_t now) {
             break;
 
         case State::COOLDOWN:
-            if (now - stateSince >= COOLDOWN_MS && !tagPresent &&
-                tagAbsentSince != 0 &&
-                now - tagAbsentSince >= TAG_RELEASE_MS) {
+            if (!tagReleased && !tagPresent && tagAbsentActive &&
+                (now - tagAbsentSince) >= TAG_RELEASE_MS) {
+                tagReleased = true;
+            }
+            if ((now - stateSince) >= COOLDOWN_MS && tagReleased) {
                 state = State::IDLE;
                 stateSince = now;
                 leds(true, false, false);
@@ -187,9 +205,10 @@ void updateLeds(uint32_t now) {
 }  // namespace
 
 void setup() {
-    // Relay off before anything else.
-    pinMode(PIN_RELAY, OUTPUT);
+    // Drive the safe output level before enabling OUTPUT so an active-LOW
+    // relay does not pulse LOW for a few microseconds at boot.
     relayWrite(false);
+    pinMode(PIN_RELAY, OUTPUT);
 
     pinMode(PIN_LED_IDLE, OUTPUT);
     pinMode(PIN_LED_FILL, OUTPUT);
@@ -215,6 +234,8 @@ void setup() {
 
     stateSince = millis();
     tagAbsentSince = stateSince;
+    tagAbsentActive = true;
+    tagReleased = true;
     lastPoll = stateSince;
     lastBlink = stateSince;
 

@@ -77,7 +77,7 @@ constexpr uint8_t MAX_ARRIVAL_CODE = 7;
 
 // Number of edges described in MapConfig.cpp.
 uint8_t edgeCount();
-const MapEdge& edgeAt(uint8_t index);
+MapEdge edgeAt(uint8_t index);
 
 // A node is a destination when exactly one edge touches it.
 bool isDestination(NodeId node);

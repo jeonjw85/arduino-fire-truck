@@ -1,8 +1,10 @@
 #include "PumpController.h"
 
 void PumpController::begin() {
-    pinMode(pins::RELAY, OUTPUT);
+    // Drive the safe output level before enabling OUTPUT so an active-LOW
+    // relay does not pulse LOW for a few microseconds at boot.
     writeRelay(false);
+    pinMode(pins::RELAY, OUTPUT);
     on_ = false;
     onSince_ = 0;
 }

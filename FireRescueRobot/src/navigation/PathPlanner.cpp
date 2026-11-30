@@ -36,9 +36,10 @@ bool PathPlanner::plan(navmap::NodeId start, navmap::NodeId goal, navmap::Dir he
     bool found = false;
     while (head < tail && !found) {
         const navmap::NodeId current = queue[head++];
-        navmap::Neighbor list[navmap::NODE_COUNT];
+        // Each node has at most 4 outgoing edges (N/E/S/W).
+        navmap::Neighbor list[4];
         const uint8_t count =
-            navmap::MapManager().neighbors(current, list, navmap::NODE_COUNT);
+            navmap::MapManager().neighbors(current, list, 4);
         for (uint8_t i = 0; i < count; ++i) {
             const navmap::NodeId next = list[i].node;
             if (visited[next]) continue;

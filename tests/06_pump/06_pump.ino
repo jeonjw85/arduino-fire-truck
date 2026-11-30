@@ -35,9 +35,9 @@ void report() {
 void setup() {
     Serial.begin(9600);
 
-    // Safe level before anything else, exactly like the shipping firmware.
-    pinMode(pins::RELAY, OUTPUT);
+    // Safe level before enabling OUTPUT, exactly like the shipping firmware.
     digitalWrite(pins::RELAY, cfg::RELAY_ACTIVE_LOW ? HIGH : LOW);
+    pinMode(pins::RELAY, OUTPUT);
 
     pump.begin();
 

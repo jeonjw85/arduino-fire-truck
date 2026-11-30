@@ -34,7 +34,16 @@ bool BandDetector::update(uint32_t now, bool allBlack) {
     }
 
     if (suppressed) {
-        inBand_ = allBlack;
+        if (allBlack) {
+            // A band entered while suppressed must clear before a new band can
+            // be counted, preventing a stale bandSince_ from triggering Guard 1
+            // the instant suppression ends.
+            inBand_ = true;
+            awaitingExit_ = true;
+        } else {
+            inBand_ = false;
+            bandSince_ = 0;
+        }
         return false;
     }
 

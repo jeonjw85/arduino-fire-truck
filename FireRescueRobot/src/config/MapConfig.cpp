@@ -1,5 +1,12 @@
 #include "MapConfig.h"
 
+#if defined(__AVR__)
+#include <avr/pgmspace.h>
+#define MAP_PROGMEM PROGMEM
+#else
+#define MAP_PROGMEM
+#endif
+
 namespace navmap {
 namespace {
 
@@ -20,9 +27,7 @@ namespace {
 //      |            |            |
 //   BRANCH_L8        |         BRANCH_R9
 //      |            |            |
-//   J_C_LEFT --- J_C_CENTER --- J_C_RIGHT
-//      |                         |
-//   WATER_STATION             FIRE_STATION
+//   WATER_STATION -- J_C_LEFT --- J_C_CENTER --- J_C_RIGHT -- FIRE_STATION
 //
 // HOUSE_4 -- BRANCH_L4  (west)
 // HOUSE_5 -- BRANCH_R5  (east)
@@ -39,7 +44,7 @@ namespace {
 //
 // Register each edge once; MapManager treats every edge as bidirectional.
 // ---------------------------------------------------------------------------
-const MapEdge EDGES[] = {
+const MapEdge EDGES[] MAP_PROGMEM = {
     // Bottom row: Home on the right, water station on the left.
     {FIRE_STATION, JUNCTION_C_RIGHT, Dir::WEST},
     {WATER_STATION, JUNCTION_C_LEFT, Dir::EAST},
@@ -82,51 +87,111 @@ const MapEdge EDGES[] = {
 
 constexpr uint8_t EDGE_COUNT = sizeof(EDGES) / sizeof(EDGES[0]);
 
-struct NodeInfo {
-    const char* name;
-    // Number of arrival bars. 0 = no marker, 0xFF = not a destination.
-    uint8_t bars;
+// Number of arrival bars per node. 0 = no marker, 0xFF = not a destination.
+const uint8_t NODE_BARS[NODE_COUNT] MAP_PROGMEM = {
+    0,     // FIRE_STATION
+    0xFF,  // JUNCTION_A_LEFT
+    0xFF,  // JUNCTION_A_CENTER
+    0xFF,  // JUNCTION_A_RIGHT
+    0xFF,  // JUNCTION_B_LEFT
+    0xFF,  // JUNCTION_B_CENTER
+    0xFF,  // JUNCTION_B_RIGHT
+    0xFF,  // JUNCTION_C_LEFT
+    0xFF,  // JUNCTION_C_CENTER
+    0xFF,  // JUNCTION_C_RIGHT
+    0xFF,  // BRANCH_L4
+    0xFF,  // BRANCH_L6
+    0xFF,  // BRANCH_R5
+    0xFF,  // BRANCH_R7
+    0xFF,  // BRANCH_L8
+    0xFF,  // BRANCH_R9
+    0,     // HOUSE_1
+    0,     // HOUSE_2
+    0,     // HOUSE_3
+    0,     // HOUSE_4
+    0,     // HOUSE_5
+    0,     // HOUSE_6
+    0,     // HOUSE_7
+    0,     // HOUSE_8
+    0,     // HOUSE_9
+    0,     // WATER_STATION
 };
 
-const NodeInfo NODES[NODE_COUNT] = {
-    {"FIRE_STATION", 0},
-    {"JUNCTION_A_LEFT", 0xFF},
-    {"JUNCTION_A_CENTER", 0xFF},
-    {"JUNCTION_A_RIGHT", 0xFF},
-    {"JUNCTION_B_LEFT", 0xFF},
-    {"JUNCTION_B_CENTER", 0xFF},
-    {"JUNCTION_B_RIGHT", 0xFF},
-    {"JUNCTION_C_LEFT", 0xFF},
-    {"JUNCTION_C_CENTER", 0xFF},
-    {"JUNCTION_C_RIGHT", 0xFF},
-    {"BRANCH_L4", 0xFF},
-    {"BRANCH_L6", 0xFF},
-    {"BRANCH_R5", 0xFF},
-    {"BRANCH_R7", 0xFF},
-    {"BRANCH_L8", 0xFF},
-    {"BRANCH_R9", 0xFF},
-    {"HOUSE_1", 0},
-    {"HOUSE_2", 0},
-    {"HOUSE_3", 0},
-    {"HOUSE_4", 0},
-    {"HOUSE_5", 0},
-    {"HOUSE_6", 0},
-    {"HOUSE_7", 0},
-    {"HOUSE_8", 0},
-    {"HOUSE_9", 0},
-    {"WATER_STATION", 0},
+const char kNameFireStation[] MAP_PROGMEM = "FIRE_STATION";
+const char kNameJunctionALeft[] MAP_PROGMEM = "JUNCTION_A_LEFT";
+const char kNameJunctionACenter[] MAP_PROGMEM = "JUNCTION_A_CENTER";
+const char kNameJunctionARight[] MAP_PROGMEM = "JUNCTION_A_RIGHT";
+const char kNameJunctionBLeft[] MAP_PROGMEM = "JUNCTION_B_LEFT";
+const char kNameJunctionBCenter[] MAP_PROGMEM = "JUNCTION_B_CENTER";
+const char kNameJunctionBRight[] MAP_PROGMEM = "JUNCTION_B_RIGHT";
+const char kNameJunctionCLeft[] MAP_PROGMEM = "JUNCTION_C_LEFT";
+const char kNameJunctionCCenter[] MAP_PROGMEM = "JUNCTION_C_CENTER";
+const char kNameJunctionCRight[] MAP_PROGMEM = "JUNCTION_C_RIGHT";
+const char kNameBranchL4[] MAP_PROGMEM = "BRANCH_L4";
+const char kNameBranchL6[] MAP_PROGMEM = "BRANCH_L6";
+const char kNameBranchR5[] MAP_PROGMEM = "BRANCH_R5";
+const char kNameBranchR7[] MAP_PROGMEM = "BRANCH_R7";
+const char kNameBranchL8[] MAP_PROGMEM = "BRANCH_L8";
+const char kNameBranchR9[] MAP_PROGMEM = "BRANCH_R9";
+const char kNameHouse1[] MAP_PROGMEM = "HOUSE_1";
+const char kNameHouse2[] MAP_PROGMEM = "HOUSE_2";
+const char kNameHouse3[] MAP_PROGMEM = "HOUSE_3";
+const char kNameHouse4[] MAP_PROGMEM = "HOUSE_4";
+const char kNameHouse5[] MAP_PROGMEM = "HOUSE_5";
+const char kNameHouse6[] MAP_PROGMEM = "HOUSE_6";
+const char kNameHouse7[] MAP_PROGMEM = "HOUSE_7";
+const char kNameHouse8[] MAP_PROGMEM = "HOUSE_8";
+const char kNameHouse9[] MAP_PROGMEM = "HOUSE_9";
+const char kNameWaterStation[] MAP_PROGMEM = "WATER_STATION";
+
+const char* const NODE_NAMES[NODE_COUNT] MAP_PROGMEM = {
+    kNameFireStation,
+    kNameJunctionALeft,
+    kNameJunctionACenter,
+    kNameJunctionARight,
+    kNameJunctionBLeft,
+    kNameJunctionBCenter,
+    kNameJunctionBRight,
+    kNameJunctionCLeft,
+    kNameJunctionCCenter,
+    kNameJunctionCRight,
+    kNameBranchL4,
+    kNameBranchL6,
+    kNameBranchR5,
+    kNameBranchR7,
+    kNameBranchL8,
+    kNameBranchR9,
+    kNameHouse1,
+    kNameHouse2,
+    kNameHouse3,
+    kNameHouse4,
+    kNameHouse5,
+    kNameHouse6,
+    kNameHouse7,
+    kNameHouse8,
+    kNameHouse9,
+    kNameWaterStation,
 };
 
 }  // namespace
 
 uint8_t edgeCount() { return EDGE_COUNT; }
 
-const MapEdge& edgeAt(uint8_t index) { return EDGES[index]; }
+MapEdge edgeAt(uint8_t index) {
+#if defined(__AVR__)
+    MapEdge edge;
+    memcpy_P(&edge, &EDGES[index], sizeof(MapEdge));
+    return edge;
+#else
+    return EDGES[index];
+#endif
+}
 
 uint8_t degree(NodeId node) {
     uint8_t count = 0;
     for (uint8_t i = 0; i < EDGE_COUNT; ++i) {
-        if (EDGES[i].a == node || EDGES[i].b == node) ++count;
+        const MapEdge edge = edgeAt(i);
+        if (edge.a == node || edge.b == node) ++count;
     }
     return count;
 }
@@ -135,7 +200,11 @@ bool isDestination(NodeId node) { return degree(node) == 1; }
 
 uint8_t arrivalCode(NodeId node) {
     if (node >= NODE_COUNT) return 0xFF;
-    return NODES[node].bars;
+#if defined(__AVR__)
+    return pgm_read_byte(&NODE_BARS[node]);
+#else
+    return NODE_BARS[node];
+#endif
 }
 
 Dir opposite(Dir dir) {
@@ -159,7 +228,15 @@ Turn turnBetween(Dir heading, Dir target) {
 
 const char* nodeName(NodeId node) {
     if (node >= NODE_COUNT) return "?";
-    return NODES[node].name;
+#if defined(__AVR__)
+    static char buffer[20];
+    const char* ptr =
+        reinterpret_cast<const char*>(pgm_read_ptr(&NODE_NAMES[node]));
+    strcpy_P(buffer, ptr);
+    return buffer;
+#else
+    return NODE_NAMES[node];
+#endif
 }
 
 const char* dirName(Dir dir) {

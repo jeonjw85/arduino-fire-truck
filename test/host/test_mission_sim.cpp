@@ -171,7 +171,7 @@ struct Robot {
 
     uint8_t junctionCount(navmap::NodeId from, navmap::NodeId to) {
         nav::Route route;
-        if (!nav::PathPlanner::plan(from, to, navmap::Dir::EAST, route)) return 0;
+        if (!nav::PathPlanner::plan(from, to, navmap::START_HEADING, route)) return 0;
         return route.count > 0 ? static_cast<uint8_t>(route.count - 1) : 0;
     }
 
@@ -393,7 +393,7 @@ void testEveryHouseRoundTrip() {
 
         nav::Route route;
         CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, house,
-                                     navmap::Dir::EAST, route));
+                                     navmap::START_HEADING, route));
 
         char line[24];
         std::snprintf(line, sizeof(line), "FIRE:HOUSE_%d",
@@ -416,6 +416,150 @@ void testEveryHouseRoundTrip() {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Scenario 8: regression — off-centre flame latched during sweep still sprays
+//             for at least PUMP_MIN_ON_MS instead of declaring instant SUCCESS
+// ---------------------------------------------------------------------------
+void testOffCentreFlameMinBurst() {
+    std::printf("-- off-centre flame gets minimum burst before SUCCESS\n");
+    Robot robot;
+    robot.begin();
+    robot.command("HOME");
+    robot.command("FIRE:HOUSE_3");
+    robot.advanceTo(navmap::FIRE_STATION, navmap::HOUSE_3);
+    robot.injectEnd();
+    CHECK(isState(robot, SystemState::FIRE_CHECK));
+
+    // Flame seen briefly on the first sweep excursion, then gone when back at
+    // centre.
+    robot.flame.simulate(true);
+    robot.run(100);
+    robot.flame.clearSimulation();
+
+    CHECK(robot.runUntil(SystemState::SUPPRESS,
+                         cfg::AIM_MAX_STEPS * (cfg::AIM_STEP_MS + 50) + 500));
+    CHECK(robot.pumpRunning());
+
+    // Must still be spraying before PUMP_MIN_ON_MS elapses.
+    robot.run(cfg::PUMP_MIN_ON_MS - 100);
+    CHECK(isState(robot, SystemState::SUPPRESS));
+    CHECK(robot.pumpRunning());
+
+    // Finishes with SUCCESS once the minimum burst completes.
+    CHECK(robot.runUntil(SystemState::SUCCESS, 300));
+    CHECK(!robot.pumpRunning());
+}
+
+// ---------------------------------------------------------------------------
+// Scenario 9: regression — PUMP_MAX_ATTEMPTS executes all 3 full bursts
+// ---------------------------------------------------------------------------
+void testPumpRunsAllMaxAttempts() {
+    std::printf("-- pump runs all PUMP_MAX_ATTEMPTS bursts before FAILED\n");
+    Robot robot;
+    robot.begin();
+    robot.command("HOME");
+    robot.flame.simulate(true);
+    robot.command("FIRE:HOUSE_1");
+    robot.advanceTo(navmap::FIRE_STATION, navmap::HOUSE_1);
+    robot.injectEnd();
+    CHECK(robot.runUntil(SystemState::SUPPRESS,
+                         cfg::AIM_MAX_STEPS * (cfg::AIM_STEP_MS + 50) + 500));
+
+    // Count rising edges of pumpRunning() until FAILED.
+    int starts = robot.pumpRunning() ? 1 : 0;
+    bool prev = robot.pumpRunning();
+    const uint32_t limit =
+        cfg::PUMP_MAX_ATTEMPTS * (cfg::PUMP_MAX_ON_MS + cfg::PUMP_RETRY_DELAY_MS) +
+        2000;
+    const uint32_t endAt = sim::nowMs + limit;
+    while (sim::nowMs < endAt && robot.state() != SystemState::FAILED) {
+        robot.step();
+        const bool cur = robot.pumpRunning();
+        if (cur && !prev) ++starts;
+        prev = cur;
+    }
+    CHECK(isState(robot, SystemState::FAILED));
+    CHECK_EQ(cfg::PUMP_MAX_ATTEMPTS, starts);
+}
+
+// ---------------------------------------------------------------------------
+// Scenario 10: regression — flame clearing during retry cooldown skips re-pump
+// ---------------------------------------------------------------------------
+void testFlameOutDuringRetryCooldown() {
+    std::printf("-- flame out during retry cooldown skips re-energising pump\n");
+    Robot robot;
+    robot.begin();
+    robot.command("HOME");
+    robot.flame.simulate(true);
+    robot.command("FIRE:HOUSE_1");
+    robot.advanceTo(navmap::FIRE_STATION, navmap::HOUSE_1);
+    robot.injectEnd();
+    CHECK(robot.runUntil(SystemState::SUPPRESS,
+                         cfg::AIM_MAX_STEPS * (cfg::AIM_STEP_MS + 50) + 500));
+
+    // Run until attempt 1 hits max-on and enters retry cooldown.
+    robot.run(cfg::PUMP_MAX_ON_MS + 50);
+    CHECK(!robot.pumpRunning());
+    CHECK(isState(robot, SystemState::SUPPRESS));
+
+    // Flame clears during the retry cooldown.
+    robot.flame.clearSimulation();
+    bool repumped = false;
+    for (int i = 0; i < 100 && robot.state() != SystemState::SUCCESS; ++i) {
+        robot.step();
+        if (robot.pumpRunning()) repumped = true;
+    }
+    CHECK(!repumped);
+    CHECK(isState(robot, SystemState::SUCCESS));
+}
+
+// ---------------------------------------------------------------------------
+// Scenario 11: regression — non-bench arrival ignores 150ms gap (< ARRIVAL_END_MS)
+// ---------------------------------------------------------------------------
+void testArrivalIgnoresBriefWhiteGap() {
+    std::printf("-- non-bench arrival waits for ARRIVAL_END_MS, not LINE_LOST_GRACE_MS\n");
+    Robot robot;
+    robot.begin();
+    robot.route.setBenchMode(false);
+    robot.command("HOME");
+    robot.command("FIRE:HOUSE_9");
+
+    // Put the driver onto the final driveway via physical line simulation.
+    // FIRE_STATION -> C_RIGHT -> BRANCH_R9 -> HOUSE_9 (2 junctions).
+    const uint8_t black = cfg::LINE_BLACK_IS_HIGH ? HIGH : LOW;
+    const uint8_t white = cfg::LINE_BLACK_IS_HIGH ? LOW : HIGH;
+    const uint8_t linePins[5] = {pins::LINE_1, pins::LINE_2, pins::LINE_3,
+                                 pins::LINE_4, pins::LINE_5};
+    auto setMask = [&](uint8_t mask) {
+        for (int i = 0; i < 5; ++i) {
+            sim::digitalPins[linePins[i]] = (mask & (1u << i)) ? black : white;
+        }
+    };
+
+    // Drive through 2 junctions to reach the final driveway (ARRIVING).
+    setMask(0x04);
+    robot.run(cfg::JUNCTION_COOLDOWN_MS + 100);
+    for (int j = 0; j < 2; ++j) {
+        setMask(0x1F);  // wide junction band
+        robot.run(cfg::JUNCTION_CONFIRM_MS + 50);
+        setMask(0x04);  // thin line after turn
+        robot.run(cfg::JUNCTION_SETTLE_MS + cfg::TURN_90_MS +
+                  cfg::JUNCTION_TURN_CONFIRM_MS + cfg::JUNCTION_COOLDOWN_MS + 100);
+    }
+
+    // Brief 150 ms white gap (> LINE_LOST_GRACE_MS=120, < ARRIVAL_END_MS=350):
+    // must NOT falsely declare arrival.
+    setMask(0x00);
+    robot.run(150);
+    CHECK(isState(robot, SystemState::DISPATCH));
+
+    // Back on line, then true end of driveway (>= ARRIVAL_END_MS).
+    setMask(0x04);
+    robot.run(100);
+    setMask(0x00);
+    CHECK(robot.runUntil(SystemState::FIRE_CHECK, cfg::ARRIVAL_END_MS + 100));
+}
+
 }  // namespace
 
 int main() {
@@ -427,6 +571,10 @@ int main() {
     testPumpSafetyOnEmptyTank();
     testPositionGate();
     testEveryHouseRoundTrip();
+    testOffCentreFlameMinBurst();
+    testPumpRunsAllMaxAttempts();
+    testFlameOutDuringRetryCooldown();
+    testArrivalIgnoresBriefWhiteGap();
 
     std::printf("\n%d checks, %d failure(s)\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

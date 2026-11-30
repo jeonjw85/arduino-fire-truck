@@ -142,13 +142,13 @@ FireRescueRobot/
 | 스위트 | 대상 | 체크 수 |
 |---|---|---|
 | `test_map_and_path` | 지도 검증, BFS, 회전 판정, 역순 복귀 | 582 |
-| `test_band_detector` | 교차로 중복 카운트 방지 4중 가드 | 94 |
+| `test_band_detector` | 교차로 중복 카운트 방지 4중 가드 | 101 |
 | `test_sensors` | **LineSensor, FlameSensor, WaterLevelSensor** | 60 |
 | `test_actuators` | **MotorController, PumpController** (펄스 매핑, 릴레이 극성, 안전) | 51 |
 | `test_arrival_and_protocol` | 도착 코드, 줄 프로토콜 | 90 |
-| `test_mission_sim` | 전체 미션 7 시나리오 (실제 펌웨어 + Arduino shim) | 119 |
+| `test_mission_sim` | 전체 미션 11 시나리오 (실제 펌웨어 + Arduino shim) | 144 |
 
-합계 **996 checks, 0 failure**.
+합계 **1,028 checks, 0 failure**.
 
 ### 실물 테스트 (Arduino)
 
