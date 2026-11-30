@@ -52,9 +52,9 @@ void testMapValidation() {
     CHECK_EQ(0xFF, navmap::arrivalCode(navmap::JUNCTION_A_LEFT));
 
     Dir dir = Dir::NONE;
-    CHECK(manager.findDirection(navmap::FIRE_STATION, navmap::JUNCTION_C_RIGHT, dir));
+    CHECK(manager.findDirection(navmap::FIRE_STATION, navmap::JUNCTION_C_CENTER, dir));
     CHECK(dir == Dir::WEST);
-    CHECK(manager.findDirection(navmap::JUNCTION_C_RIGHT, navmap::FIRE_STATION, dir));
+    CHECK(manager.findDirection(navmap::JUNCTION_C_CENTER, navmap::FIRE_STATION, dir));
     CHECK(dir == Dir::EAST);
     CHECK(manager.findDirection(navmap::JUNCTION_A_LEFT, navmap::HOUSE_1, dir));
     CHECK(dir == Dir::NORTH);
@@ -79,16 +79,17 @@ void testRouteToHouse9() {
     nav::Route route;
     CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, navmap::HOUSE_9,
                                  navmap::START_HEADING, route));
-    // FIRE_STATION -> JUNCTION_C_RIGHT -> BRANCH_R9 -> HOUSE_9
-    CHECK_EQ(3, route.count);
-    if (route.count == 3) {
-        CHECK(route.legs[0].from == navmap::FIRE_STATION);
-        CHECK(route.legs[0].to == navmap::JUNCTION_C_RIGHT);
+    // FIRE_STATION -> J_C_CENTER -> J_B_CENTER -> J_B_RIGHT -> HOUSE_9
+    CHECK_EQ(4, route.count);
+    if (route.count == 4) {
+        CHECK(route.legs[0].to == navmap::JUNCTION_C_CENTER);
         CHECK(route.legs[0].turn == Turn::STRAIGHT);
-        CHECK(route.legs[1].to == navmap::BRANCH_R9);
+        CHECK(route.legs[1].to == navmap::JUNCTION_B_CENTER);
         CHECK(route.legs[1].turn == Turn::RIGHT);
-        CHECK(route.legs[2].to == navmap::HOUSE_9);
+        CHECK(route.legs[2].to == navmap::JUNCTION_B_RIGHT);
         CHECK(route.legs[2].turn == Turn::RIGHT);
+        CHECK(route.legs[3].to == navmap::HOUSE_9);
+        CHECK(route.legs[3].turn == Turn::RIGHT);
     }
     CHECK_EQ(0, nav::PathPlanner::expectedArrivalCode(route));
 }
@@ -98,15 +99,14 @@ void testRouteToHouse2() {
     nav::Route route;
     CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, navmap::HOUSE_2,
                                  navmap::START_HEADING, route));
-    // FIRE_STATION -> C_RIGHT -> C_CENTER -> B_CENTER -> A_CENTER -> HOUSE_2
-    CHECK_EQ(5, route.count);
-    if (route.count == 5) {
+    // FIRE_STATION -> J_C_CENTER -> J_B_CENTER -> J_A_CENTER -> HOUSE_2
+    CHECK_EQ(4, route.count);
+    if (route.count == 4) {
         CHECK(route.legs[0].turn == Turn::STRAIGHT);
-        CHECK(route.legs[1].turn == Turn::STRAIGHT);
-        CHECK(route.legs[2].turn == Turn::RIGHT);
+        CHECK(route.legs[1].turn == Turn::RIGHT);
+        CHECK(route.legs[2].turn == Turn::STRAIGHT);
+        CHECK(route.legs[3].to == navmap::HOUSE_2);
         CHECK(route.legs[3].turn == Turn::STRAIGHT);
-        CHECK(route.legs[4].to == navmap::HOUSE_2);
-        CHECK(route.legs[4].turn == Turn::STRAIGHT);
     }
     CHECK_EQ(0, nav::PathPlanner::expectedArrivalCode(route));
 }
@@ -116,13 +116,13 @@ void testRouteToWaterStation() {
     nav::Route route;
     CHECK(nav::PathPlanner::plan(navmap::FIRE_STATION, navmap::WATER_STATION,
                                  navmap::START_HEADING, route));
-    // FIRE_STATION -> C_RIGHT -> C_CENTER -> C_LEFT -> WATER_STATION
-    CHECK_EQ(4, route.count);
-    if (route.count == 4) {
+    // FIRE_STATION -> J_C_CENTER -> WATER_STATION
+    CHECK_EQ(2, route.count);
+    if (route.count == 2) {
+        CHECK(route.legs[0].to == navmap::JUNCTION_C_CENTER);
         CHECK(route.legs[0].turn == Turn::STRAIGHT);
+        CHECK(route.legs[1].to == navmap::WATER_STATION);
         CHECK(route.legs[1].turn == Turn::STRAIGHT);
-        CHECK(route.legs[2].turn == Turn::STRAIGHT);
-        CHECK(route.legs[3].to == navmap::WATER_STATION);
     }
     CHECK_EQ(0, nav::PathPlanner::expectedArrivalCode(route));
 }
@@ -135,14 +135,15 @@ void testReturnRoute() {
 
     nav::Route home;
     CHECK(nav::PathPlanner::reverse(outbound, home));
-    CHECK_EQ(3, home.count);
-    if (home.count == 3) {
+    CHECK_EQ(4, home.count);
+    if (home.count == 4) {
         CHECK(home.legs[0].from == navmap::HOUSE_9);
-        CHECK(home.legs[0].to == navmap::BRANCH_R9);
+        CHECK(home.legs[0].to == navmap::JUNCTION_B_RIGHT);
         CHECK(home.legs[0].turn == Turn::BACK);
         CHECK(home.legs[1].turn == Turn::LEFT);
         CHECK(home.legs[2].turn == Turn::LEFT);
-        CHECK(home.legs[2].to == navmap::FIRE_STATION);
+        CHECK(home.legs[3].to == navmap::FIRE_STATION);
+        CHECK(home.legs[3].turn == Turn::LEFT);
     }
     CHECK_EQ(0, nav::PathPlanner::expectedArrivalCode(home));
 }

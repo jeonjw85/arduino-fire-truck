@@ -525,7 +525,7 @@ void testArrivalIgnoresBriefWhiteGap() {
     robot.command("FIRE:HOUSE_9");
 
     // Put the driver onto the final driveway via physical line simulation.
-    // FIRE_STATION -> C_RIGHT -> BRANCH_R9 -> HOUSE_9 (2 junctions).
+    // FIRE_STATION -> J_C_CENTER -> J_B_CENTER -> J_B_RIGHT -> HOUSE_9.
     const uint8_t black = cfg::LINE_BLACK_IS_HIGH ? HIGH : LOW;
     const uint8_t white = cfg::LINE_BLACK_IS_HIGH ? LOW : HIGH;
     const uint8_t linePins[5] = {pins::LINE_1, pins::LINE_2, pins::LINE_3,
@@ -536,10 +536,10 @@ void testArrivalIgnoresBriefWhiteGap() {
         }
     };
 
-    // Drive through 2 junctions to reach the final driveway (ARRIVING).
+    // Drive through 3 junctions to reach the final driveway (ARRIVING).
     setMask(0x04);
     robot.run(cfg::JUNCTION_COOLDOWN_MS + 100);
-    for (int j = 0; j < 2; ++j) {
+    for (int j = 0; j < 3; ++j) {
         setMask(0x1F);  // wide junction band
         robot.run(cfg::JUNCTION_CONFIRM_MS + 50);
         setMask(0x04);  // thin line after turn

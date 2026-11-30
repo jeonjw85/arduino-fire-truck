@@ -141,14 +141,14 @@ FireRescueRobot/
 
 | 스위트 | 대상 | 체크 수 |
 |---|---|---|
-| `test_map_and_path` | 지도 검증, BFS, 회전 판정, 역순 복귀 | 582 |
+| `test_map_and_path` | 지도 검증, BFS, 회전 판정, 역순 복귀 | 489 |
 | `test_band_detector` | 교차로 중복 카운트 방지 4중 가드 | 101 |
 | `test_sensors` | **LineSensor, FlameSensor, WaterLevelSensor** | 60 |
 | `test_actuators` | **MotorController, PumpController** (펄스 매핑, 릴레이 극성, 안전) | 51 |
 | `test_arrival_and_protocol` | 도착 코드, 줄 프로토콜 | 90 |
 | `test_mission_sim` | 전체 미션 11 시나리오 (실제 펌웨어 + Arduino shim) | 144 |
 
-합계 **1,028 checks, 0 failure**.
+합계 **935 checks, 0 failure**.
 
 ### 실물 테스트 (Arduino)
 
@@ -175,16 +175,16 @@ FireRescueRobot/
 
 `src/config/MapConfig.cpp`의 `EDGES[]`와 `NODES[]`만 수정한다.
 
-현재 지도는 3열 구조임. 위쪽에 HOUSE_1~3, 중간에 HOUSE_4~7, 아래에 HOUSE_8~9가 붙어 있음. 맨 아래 왼쪽이 급수소이고 오른쪽이 소방서임.
+현재 지도는 3열 구조임. 위쪽에 HOUSE_1~3, 중간에 HOUSE_4~7, 아래에 HOUSE_8~9가 붙어 있음. HOUSE_8과 HOUSE_9는 좌우 세로 복도 끝임. 급수소와 소방서는 맨 아래 중앙 교차로에 붙어 있음.
 
 HOUSE_1은 위쪽 왼쪽, HOUSE_2는 위쪽 중앙, HOUSE_3은 위쪽 오른쪽임.
 HOUSE_4와 HOUSE_6은 왼쪽 중간 위와 아래, HOUSE_5와 HOUSE_7은 오른쪽 중간 위와 아래임.
-HOUSE_8은 왼쪽 아래, HOUSE_9는 오른쪽 아래임.
+HOUSE_8은 왼쪽 아래, HOUSE_9는 오른쪽 아래임. HOME에서 나가면 첫 교차로에서 오른쪽으로 꺾어 북쪽으로 올라감.
 
 ```cpp
 const MapEdge EDGES[] = {
-    {FIRE_STATION, JUNCTION_C_RIGHT, Dir::WEST},
-    {WATER_STATION, JUNCTION_C_LEFT, Dir::EAST},
+    {FIRE_STATION, JUNCTION_C_CENTER, Dir::WEST},
+    {WATER_STATION, JUNCTION_C_CENTER, Dir::EAST},
     ...
 };
 ```
