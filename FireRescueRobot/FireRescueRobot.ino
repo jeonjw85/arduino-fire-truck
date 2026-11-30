@@ -89,7 +89,7 @@ void setup() {
     }
 
     // The starting position is not assumed: the operator places the robot at
-    // the fire station facing east and sends HOME.
+    // the fire station facing west and sends HOME.
     g_bluetooth.debug("SEND HOME TO ARM");
 
     g_lastLoopAt = millis();

@@ -55,8 +55,8 @@ void RescueController::handleCommand(const Command& command, uint32_t now) {
             clearSimulations();
             positionKnown_ = true;
             awaitReset_ = false;
-            // Documented placement: fire station, driveway pointing east.
-            heading_ = navmap::Dir::EAST;
+            // Documented placement: fire station, driveway pointing west.
+            heading_ = navmap::START_HEADING;
             deps_.route.resetPosition(navmap::FIRE_STATION, heading_);
             deps_.states.enter(SystemState::IDLE, now);
             if (alreadyIdle) deps_.states.announce();

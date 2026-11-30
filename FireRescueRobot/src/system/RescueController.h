@@ -83,7 +83,7 @@ class RescueController {
     navmap::NodeId missionTarget_ = navmap::FIRE_STATION;
     nav::Route outbound_;
     nav::Route scratch_;
-    navmap::Dir heading_ = navmap::Dir::EAST;
+    navmap::Dir heading_ = navmap::START_HEADING;
     uint32_t missionStartedAt_ = 0;
     bool positionKnown_ = false;
     bool awaitReset_ = false;

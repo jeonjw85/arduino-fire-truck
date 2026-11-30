@@ -125,8 +125,8 @@ struct Robot {
         states.begin(bluetooth);
         rescue.begin();
         route.setBenchMode(true);
-        // Placed at the fire station, facing east.
-        route.resetPosition(navmap::FIRE_STATION, navmap::Dir::EAST);
+        // Placed at the fire station, facing west.
+        route.resetPosition(navmap::FIRE_STATION, navmap::START_HEADING);
     }
 
     void command(const char* line) {

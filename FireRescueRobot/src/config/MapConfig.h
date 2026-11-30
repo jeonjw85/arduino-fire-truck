@@ -63,6 +63,9 @@ enum class Turn : uint8_t {
     NONE = 4
 };
 
+// Heading when the robot is placed at the fire station for HOME.
+constexpr Dir START_HEADING = Dir::WEST;
+
 struct MapEdge {
     NodeId a;
     NodeId b;
