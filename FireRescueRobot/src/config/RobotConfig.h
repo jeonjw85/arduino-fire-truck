@@ -49,7 +49,8 @@ constexpr uint16_t SERVO_MAX_US = 2000;
 // ---------------------------------------------------------------------------
 // Junction handling
 // ---------------------------------------------------------------------------
-constexpr uint32_t JUNCTION_CONFIRM_MS = 55;   // all-black must persist
+constexpr bool JUNCTION_SIDE_DETECT = true;    // T branches count as junctions
+constexpr uint32_t JUNCTION_CONFIRM_MS = 55;   // band must persist
 constexpr uint32_t JUNCTION_COOLDOWN_MS = 450;  // ignore re-detection
 constexpr uint32_t JUNCTION_SETTLE_MS = 300;    // stop and settle before turning
 constexpr uint8_t TURN_SPEED = 100;             // in-place: CW 1700/1700, CCW 1300/1300

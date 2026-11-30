@@ -41,6 +41,8 @@ constexpr uint8_t LINE_COUNT = 5;
 // Mask with every channel seeing black.
 constexpr uint8_t LINE_MASK_ALL_BLACK = 0x1F;
 constexpr uint8_t LINE_MASK_NONE = 0x00;
+constexpr uint8_t LINE_MASK_LEFT = 0x01;
 constexpr uint8_t LINE_MASK_CENTER = 0x04;
+constexpr uint8_t LINE_MASK_RIGHT = 0x10;
 
 }  // namespace pins
