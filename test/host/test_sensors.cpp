@@ -379,7 +379,9 @@ void testWaterHysteresis() {
 void testWaterSimulation() {
     std::printf("-- WaterLevelSensor: simulation and clear\n");
     resetPins();
-    sim::analogPins[pins::WATER_LEVEL] = 800;
+    const uint16_t full = static_cast<uint16_t>(
+        cfg::WATER_LOW_THRESHOLD + cfg::WATER_HYSTERESIS + 10);
+    sim::analogPins[pins::WATER_LEVEL] = full;
     WaterLevelSensor sensor;
     sensor.begin();
     CHECK(!sensor.isLow());
@@ -390,7 +392,7 @@ void testWaterSimulation() {
 
     sensor.clearSimulation();
     CHECK(!sensor.isLow());
-    CHECK_EQ(800, sensor.raw());
+    CHECK_EQ(full, sensor.raw());
 }
 
 }  // namespace

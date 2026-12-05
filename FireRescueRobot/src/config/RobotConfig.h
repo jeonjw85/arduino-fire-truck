@@ -23,8 +23,10 @@ constexpr uint32_t LOOP_WARN_MS = 100;
 // ---------------------------------------------------------------------------
 // Line sensor / follower
 // ---------------------------------------------------------------------------
-// Some TCRT5000 boards output HIGH on black, others LOW. Measure it first.
-constexpr bool LINE_BLACK_IS_HIGH = true;
+// Measured on the robot (HW-871 5-channel array): the line reads LOW and the
+// white floor reads HIGH, so black is the LOW level. Bench test 01_line_array
+// must show count=0 on white and 2-3 channels on the line.
+constexpr bool LINE_BLACK_IS_HIGH = false;
 
 constexpr uint8_t BASE_SPEED = 90;      // servo speed units (0..90, 0 = stop)
 constexpr int16_t LINE_KP = 35;         // proportional gain, /100
@@ -81,7 +83,10 @@ constexpr uint8_t CODE_FIRE_STATION = 0;
 // ---------------------------------------------------------------------------
 // Flame sensing (KY-026)
 // ---------------------------------------------------------------------------
-constexpr bool FLAME_ACTIVE_LOW = true;  // most KY-026 modules pull LOW on flame
+// Measured on this robot's KY-026: idle (no flame) reads LOW and a flame
+// pulls the output HIGH, i.e. active HIGH. Bench test 02_flame must show
+// present=no at idle and present=YES only near a flame.
+constexpr bool FLAME_ACTIVE_LOW = false;
 constexpr uint32_t FLAME_CONFIRM_MS = 250;   // stable detection required
 constexpr uint32_t FLAME_CLEAR_MS = 600;     // flame gone for this long
 constexpr uint32_t FIRE_CHECK_TIMEOUT_MS = 6000;
@@ -98,8 +103,16 @@ constexpr bool AIM_ENABLED = true;
 // ---------------------------------------------------------------------------
 // Water level
 // ---------------------------------------------------------------------------
-constexpr uint16_t WATER_LOW_THRESHOLD = 300;  // ADC value, calibrate
-constexpr uint16_t WATER_HYSTERESIS = 60;
+// Set false to ignore the water sensor (the tank then always counts as full).
+// Bench SIM:WATER commands still work either way.
+constexpr bool WATER_SENSOR_ENABLED = true;
+
+// Measured on this robot (analog pad on A5): the pad is not proportional.
+// Dry it floats around ~900 and any water bridges the traces and saturates
+// the ADC at 1023. The threshold therefore sits between the two: below it the
+// tank counts as empty, above threshold+hysteresis as refilled.
+constexpr uint16_t WATER_LOW_THRESHOLD = 1000;
+constexpr uint16_t WATER_HYSTERESIS = 10;  // refill clears above 1010
 constexpr uint32_t REFILL_TIMEOUT_MS = 30000;
 // Wait this long after the tank reads full before leaving the water station.
 constexpr uint32_t REFILL_SETTLE_MS = 3000;
