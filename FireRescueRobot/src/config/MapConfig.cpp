@@ -17,24 +17,20 @@ namespace {
 //
 //   HOUSE_1      HOUSE_2      HOUSE_3
 //      |            |            |
-//   J_A_LEFT --- J_A_CENTER --- J_A_RIGHT
+//   J_A_LEFT --- J_A_CENTER --- J_A_RIGHT   (A)
 //      |            |            |
-//   BRANCH_L4        |         BRANCH_R5
+//   HOUSE_4         |         HOUSE_5
+//                   |
+//   HOUSE_6         |         HOUSE_7
 //      |            |            |
-//   BRANCH_L6        |         BRANCH_R7
-//      |            |            |
-//   J_B_LEFT --- J_B_CENTER --- J_B_RIGHT
+//   J_B_LEFT --- J_B_CENTER --- J_B_RIGHT   (B)
 //      |            |            |
 //   HOUSE_8         |         HOUSE_9
 //                   |
 //   WATER_STATION -- J_C_CENTER -- FIRE_STATION
 //
-// HOUSE_4 -- BRANCH_L4  (west)
-// HOUSE_5 -- BRANCH_R5  (east)
-// HOUSE_6 -- BRANCH_L6  (west)
-// HOUSE_7 -- BRANCH_R7  (east)
-// HOUSE_8 -- J_B_LEFT   (south, dead end)
-// HOUSE_9 -- J_B_RIGHT  (south, dead end)
+// H4/H6 and H5/H7 are separate dead-end driveways (NOT connected vertically).
+// Only the center vertical spine (C_CENTER - B_CENTER - A_CENTER) links rows.
 //
 // Rules enforced by MapManager::validate():
 //   1. every destination has exactly one edge (dead-end driveway)
@@ -45,38 +41,30 @@ namespace {
 // Register each edge once; MapManager treats every edge as bidirectional.
 // ---------------------------------------------------------------------------
 const MapEdge EDGES[] MAP_PROGMEM = {
-    // Bottom: water and Home hang off the centre junction.
+    // Bottom: water station (west) and fire station (east) off C_CENTER.
     {FIRE_STATION, JUNCTION_C_CENTER, Dir::WEST},
     {WATER_STATION, JUNCTION_C_CENTER, Dir::EAST},
     {JUNCTION_C_CENTER, JUNCTION_B_CENTER, Dir::NORTH},
 
-    // Lower left and right vertical ends are houses.
-    {JUNCTION_B_LEFT, HOUSE_8, Dir::SOUTH},
-    {JUNCTION_B_RIGHT, HOUSE_9, Dir::SOUTH},
-
-    // Rung B.
+    // Rung B and dead-end houses H6/H8 (left), H7/H9 (right).
     {JUNCTION_B_LEFT, JUNCTION_B_CENTER, Dir::EAST},
     {JUNCTION_B_CENTER, JUNCTION_B_RIGHT, Dir::EAST},
+    {JUNCTION_B_LEFT, HOUSE_6, Dir::NORTH},
+    {JUNCTION_B_LEFT, HOUSE_8, Dir::SOUTH},
+    {JUNCTION_B_RIGHT, HOUSE_7, Dir::NORTH},
+    {JUNCTION_B_RIGHT, HOUSE_9, Dir::SOUTH},
 
-    // Middle verticals and the middle houses.
-    {JUNCTION_B_LEFT, BRANCH_L6, Dir::NORTH},
-    {BRANCH_L6, BRANCH_L4, Dir::NORTH},
-    {BRANCH_L6, HOUSE_6, Dir::WEST},
-    {BRANCH_L4, JUNCTION_A_LEFT, Dir::NORTH},
-    {BRANCH_L4, HOUSE_4, Dir::WEST},
+    // Center vertical spine between Rung B and Rung A.
     {JUNCTION_B_CENTER, JUNCTION_A_CENTER, Dir::NORTH},
-    {JUNCTION_B_RIGHT, BRANCH_R7, Dir::NORTH},
-    {BRANCH_R7, BRANCH_R5, Dir::NORTH},
-    {BRANCH_R7, HOUSE_7, Dir::EAST},
-    {BRANCH_R5, JUNCTION_A_RIGHT, Dir::NORTH},
-    {BRANCH_R5, HOUSE_5, Dir::EAST},
 
-    // Rung A and the top houses.
+    // Rung A and dead-end houses H1/H4 (left), H2 (center), H3/H5 (right).
     {JUNCTION_A_LEFT, JUNCTION_A_CENTER, Dir::EAST},
     {JUNCTION_A_CENTER, JUNCTION_A_RIGHT, Dir::EAST},
     {JUNCTION_A_LEFT, HOUSE_1, Dir::NORTH},
+    {JUNCTION_A_LEFT, HOUSE_4, Dir::SOUTH},
     {JUNCTION_A_CENTER, HOUSE_2, Dir::NORTH},
     {JUNCTION_A_RIGHT, HOUSE_3, Dir::NORTH},
+    {JUNCTION_A_RIGHT, HOUSE_5, Dir::SOUTH},
 };
 
 constexpr uint8_t EDGE_COUNT = sizeof(EDGES) / sizeof(EDGES[0]);
@@ -91,10 +79,6 @@ const uint8_t NODE_BARS[NODE_COUNT] MAP_PROGMEM = {
     0xFF,  // JUNCTION_B_CENTER
     0xFF,  // JUNCTION_B_RIGHT
     0xFF,  // JUNCTION_C_CENTER
-    0xFF,  // BRANCH_L4
-    0xFF,  // BRANCH_L6
-    0xFF,  // BRANCH_R5
-    0xFF,  // BRANCH_R7
     0,     // HOUSE_1
     0,     // HOUSE_2
     0,     // HOUSE_3
@@ -115,10 +99,6 @@ const char kNameJunctionBLeft[] MAP_PROGMEM = "JUNCTION_B_LEFT";
 const char kNameJunctionBCenter[] MAP_PROGMEM = "JUNCTION_B_CENTER";
 const char kNameJunctionBRight[] MAP_PROGMEM = "JUNCTION_B_RIGHT";
 const char kNameJunctionCCenter[] MAP_PROGMEM = "JUNCTION_C_CENTER";
-const char kNameBranchL4[] MAP_PROGMEM = "BRANCH_L4";
-const char kNameBranchL6[] MAP_PROGMEM = "BRANCH_L6";
-const char kNameBranchR5[] MAP_PROGMEM = "BRANCH_R5";
-const char kNameBranchR7[] MAP_PROGMEM = "BRANCH_R7";
 const char kNameHouse1[] MAP_PROGMEM = "HOUSE_1";
 const char kNameHouse2[] MAP_PROGMEM = "HOUSE_2";
 const char kNameHouse3[] MAP_PROGMEM = "HOUSE_3";
@@ -139,10 +119,6 @@ const char* const NODE_NAMES[NODE_COUNT] MAP_PROGMEM = {
     kNameJunctionBCenter,
     kNameJunctionBRight,
     kNameJunctionCCenter,
-    kNameBranchL4,
-    kNameBranchL6,
-    kNameBranchR5,
-    kNameBranchR7,
     kNameHouse1,
     kNameHouse2,
     kNameHouse3,

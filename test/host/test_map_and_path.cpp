@@ -45,7 +45,8 @@ void testMapValidation() {
     CHECK(navmap::isDestination(navmap::HOUSE_9));
     CHECK(navmap::isDestination(navmap::WATER_STATION));
     CHECK(!navmap::isDestination(navmap::JUNCTION_A_LEFT));
-    CHECK(!navmap::isDestination(navmap::BRANCH_L4));
+    CHECK(!navmap::isDestination(navmap::JUNCTION_B_CENTER));
+    CHECK(!navmap::isDestination(navmap::JUNCTION_C_CENTER));
 
     CHECK_EQ(0, navmap::arrivalCode(navmap::HOUSE_1));
     CHECK_EQ(0, navmap::arrivalCode(navmap::WATER_STATION));
@@ -58,6 +59,17 @@ void testMapValidation() {
     CHECK(dir == Dir::EAST);
     CHECK(manager.findDirection(navmap::JUNCTION_A_LEFT, navmap::HOUSE_1, dir));
     CHECK(dir == Dir::NORTH);
+    CHECK(manager.findDirection(navmap::JUNCTION_A_LEFT, navmap::HOUSE_4, dir));
+    CHECK(dir == Dir::SOUTH);
+    CHECK(manager.findDirection(navmap::JUNCTION_A_RIGHT, navmap::HOUSE_5, dir));
+    CHECK(dir == Dir::SOUTH);
+    CHECK(manager.findDirection(navmap::JUNCTION_B_LEFT, navmap::HOUSE_6, dir));
+    CHECK(dir == Dir::NORTH);
+    CHECK(manager.findDirection(navmap::JUNCTION_B_RIGHT, navmap::HOUSE_7, dir));
+    CHECK(dir == Dir::NORTH);
+    // H4/H6 and H5/H7 are NOT directly connected.
+    CHECK(!manager.findDirection(navmap::HOUSE_4, navmap::HOUSE_6, dir));
+    CHECK(!manager.findDirection(navmap::HOUSE_5, navmap::HOUSE_7, dir));
 }
 
 void testTurnMath() {
@@ -125,6 +137,40 @@ void testRouteToWaterStation() {
         CHECK(route.legs[1].turn == Turn::STRAIGHT);
     }
     CHECK_EQ(0, nav::PathPlanner::expectedArrivalCode(route));
+}
+
+void testDisconnectedMiddleHouses() {
+    std::printf("-- H5 and H7 are not connected directly (route via center spine)\n");
+    nav::Route route;
+    CHECK(nav::PathPlanner::plan(navmap::HOUSE_5, navmap::HOUSE_7,
+                                 Dir::SOUTH, route));
+    // HOUSE_5 -> A_RIGHT -> A_CENTER -> B_CENTER -> B_RIGHT -> HOUSE_7
+    CHECK_EQ(5, route.count);
+    if (route.count == 5) {
+        CHECK(route.legs[0].to == navmap::JUNCTION_A_RIGHT);
+        CHECK(route.legs[0].turn == Turn::BACK);
+        CHECK(route.legs[1].to == navmap::JUNCTION_A_CENTER);
+        CHECK(route.legs[1].turn == Turn::LEFT);
+        CHECK(route.legs[2].to == navmap::JUNCTION_B_CENTER);
+        CHECK(route.legs[2].turn == Turn::LEFT);
+        CHECK(route.legs[3].to == navmap::JUNCTION_B_RIGHT);
+        CHECK(route.legs[3].turn == Turn::LEFT);
+        CHECK(route.legs[4].to == navmap::HOUSE_7);
+        CHECK(route.legs[4].turn == Turn::LEFT);
+    }
+
+    // Same for H4 and H6 on the left side.
+    CHECK(nav::PathPlanner::plan(navmap::HOUSE_4, navmap::HOUSE_6,
+                                 Dir::SOUTH, route));
+    // HOUSE_4 -> A_LEFT -> A_CENTER -> B_CENTER -> B_LEFT -> HOUSE_6
+    CHECK_EQ(5, route.count);
+    if (route.count == 5) {
+        CHECK(route.legs[0].to == navmap::JUNCTION_A_LEFT);
+        CHECK(route.legs[1].to == navmap::JUNCTION_A_CENTER);
+        CHECK(route.legs[2].to == navmap::JUNCTION_B_CENTER);
+        CHECK(route.legs[3].to == navmap::JUNCTION_B_LEFT);
+        CHECK(route.legs[4].to == navmap::HOUSE_6);
+    }
 }
 
 void testReturnRoute() {
@@ -235,6 +281,7 @@ int main() {
     testRouteToHouse9();
     testRouteToHouse2();
     testRouteToWaterStation();
+    testDisconnectedMiddleHouses();
     testReturnRoute();
     testReverseDoubleCheck();
     testNoRouteToSelf();

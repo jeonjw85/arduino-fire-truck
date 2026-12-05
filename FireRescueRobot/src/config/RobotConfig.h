@@ -119,7 +119,7 @@ constexpr uint8_t PUMP_MAX_ATTEMPTS = 3;
 constexpr uint32_t MISSION_TIMEOUT_MS = 180000;
 
 // Maximum legs in a planned route. Each leg costs 4 bytes of SRAM per stored
-// route, so keep this close to the real course size (current map diameter = 7).
-constexpr uint8_t MAX_ROUTE_NODES = 10;
+// route, so keep this close to the real course size (current map diameter = 5).
+constexpr uint8_t MAX_ROUTE_NODES = 8;
 
 }  // namespace cfg
