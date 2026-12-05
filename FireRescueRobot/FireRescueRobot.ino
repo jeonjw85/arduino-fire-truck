@@ -1,4 +1,4 @@
-// 불찾는늑구 (Fire Rescue Robot)
+// Fire Rescue Robot
 // Target: NEOKA V2 / Arduino Uno (arduino:avr:uno)
 //
 // This file only wires the modules together and runs the non-blocking loop.
