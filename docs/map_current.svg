@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1160" viewBox="0 0 1200 1160">
+  <rect width="1200" height="1160" fill="#ffffff"/>
+  <style>
+    .road { fill:none; stroke:#1e293b; stroke-width:5; stroke-linecap:round; }
+    .j { fill:#0f172a; }
+    .house-circle { fill:#f1f5f9; stroke:#1e293b; stroke-width:3.5; }
+    .home-box { fill:#fef2f2; stroke:#dc2626; stroke-width:3.5; }
+    .water-box { fill:#eff6ff; stroke:#2563eb; stroke-width:3.5; }
+    .title { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:28px; font-weight:700; fill:#0f172a; }
+    .subtitle { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:14px; fill:#475569; }
+    .house { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:18px; font-weight:700; fill:#0f172a; }
+    .home-txt { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:18px; font-weight:700; fill:#b91c1c; }
+    .water-txt { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:18px; font-weight:700; fill:#1d4ed8; }
+    .j-lbl { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:13px; font-weight:600; fill:#334155; }
+    .row-lbl { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:20px; font-weight:700; fill:#0f172a; }
+    .gap-lbl { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:12px; fill:#94a3b8; }
+    .note { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:14px; font-weight:600; fill:#c2410c; }
+    .legend { font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; font-size:13px; fill:#475569; }
+  </style>
+
+  <!-- Title -->
+  <text x="48" y="54" class="title">현재 맵 (18노드 · 17간선 트리)</text>
+  <text x="48" y="82" class="subtitle">중앙 세로 축(C_C — B_C — A_C)만 층간 연결 · H4/H6 및 H5/H7은 미연결 막다른 길 · 도착 띠 없음</text>
+
+  <!-- Compass -->
+  <g transform="translate(1110,40)">
+    <line x1="0" y1="42" x2="0" y2="4" stroke="#0f172a" stroke-width="3"/>
+    <polygon points="0,0 -7,14 7,14" fill="#0f172a"/>
+    <text x="12" y="14" class="j-lbl">N (북)</text>
+  </g>
+
+  <!-- Center vertical spine: H2 -> A_C -> B_C -> C_C -->
+  <line x1="600" y1="160" x2="600" y2="950" class="road"/>
+
+  <!-- Row A horizontal: A_L -> A_C -> A_R -->
+  <line x1="240" y1="300" x2="960" y2="300" class="road"/>
+  <!-- Row A left vertical: H1 -> A_L -> H4 (dead ends, NOT connected to H6) -->
+  <line x1="240" y1="160" x2="240" y2="430" class="road"/>
+  <!-- Row A right vertical: H3 -> A_R -> H5 (dead ends, NOT connected to H7) -->
+  <line x1="960" y1="160" x2="960" y2="430" class="road"/>
+
+  <!-- Disconnected gap markers between H4/H6 and H5/H7 -->
+  <line x1="215" y1="500" x2="265" y2="500" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="240" y="492" text-anchor="middle" class="gap-lbl">미연결</text>
+  <line x1="935" y1="500" x2="985" y2="500" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="960" y="492" text-anchor="middle" class="gap-lbl">미연결</text>
+
+  <!-- Row B horizontal: B_L -> B_C -> B_R -->
+  <line x1="240" y1="700" x2="960" y2="700" class="road"/>
+  <!-- Row B left vertical: H6 -> B_L -> H8 (dead ends) -->
+  <line x1="240" y1="570" x2="240" y2="830" class="road"/>
+  <!-- Row B right vertical: H7 -> B_R -> H9 (dead ends) -->
+  <line x1="960" y1="570" x2="960" y2="830" class="road"/>
+
+  <!-- Row C horizontal: Water -> C_C -> Home -->
+  <line x1="250" y1="950" x2="950" y2="950" class="road"/>
+
+  <!-- Row labels -->
+  <text x="1035" y="307" class="row-lbl">A</text>
+  <text x="1035" y="707" class="row-lbl">B</text>
+  <text x="1115" y="957" class="row-lbl">C</text>
+
+  <!-- Junction dots (7 total) -->
+  <circle cx="240" cy="300" r="8" class="j"/>
+  <circle cx="600" cy="300" r="8" class="j"/>
+  <circle cx="960" cy="300" r="8" class="j"/>
+  <circle cx="240" cy="700" r="8" class="j"/>
+  <circle cx="600" cy="700" r="8" class="j"/>
+  <circle cx="960" cy="700" r="8" class="j"/>
+  <circle cx="600" cy="950" r="8" class="j"/>
+
+  <!-- Junction labels -->
+  <text x="254" y="288" class="j-lbl">A_L</text>
+  <text x="614" y="288" class="j-lbl">A_C</text>
+  <text x="974" y="288" class="j-lbl">A_R</text>
+  <text x="254" y="688" class="j-lbl">B_L</text>
+  <text x="614" y="688" class="j-lbl">B_C</text>
+  <text x="974" y="688" class="j-lbl">B_R</text>
+  <text x="614" y="938" class="j-lbl">C_C</text>
+
+  <!-- Houses (9 total, all dead ends) -->
+  <circle cx="240" cy="160" r="34" class="house-circle"/><text x="240" y="166" text-anchor="middle" class="house">H1</text>
+  <circle cx="600" cy="160" r="34" class="house-circle"/><text x="600" y="166" text-anchor="middle" class="house">H2</text>
+  <circle cx="960" cy="160" r="34" class="house-circle"/><text x="960" y="166" text-anchor="middle" class="house">H3</text>
+
+  <circle cx="240" cy="430" r="34" class="house-circle"/><text x="240" y="436" text-anchor="middle" class="house">H4</text>
+  <circle cx="960" cy="430" r="34" class="house-circle"/><text x="960" y="436" text-anchor="middle" class="house">H5</text>
+
+  <circle cx="240" cy="570" r="34" class="house-circle"/><text x="240" y="576" text-anchor="middle" class="house">H6</text>
+  <circle cx="960" cy="570" r="34" class="house-circle"/><text x="960" y="576" text-anchor="middle" class="house">H7</text>
+
+  <circle cx="240" cy="830" r="34" class="house-circle"/><text x="240" y="836" text-anchor="middle" class="house">H8</text>
+  <circle cx="960" cy="830" r="34" class="house-circle"/><text x="960" y="836" text-anchor="middle" class="house">H9</text>
+
+  <!-- Water Station & Home -->
+  <rect x="110" y="922" width="140" height="56" rx="12" class="water-box"/>
+  <text x="180" y="956" text-anchor="middle" class="water-txt">급수</text>
+
+  <rect x="950" y="922" width="140" height="56" rx="12" class="home-box"/>
+  <text x="1020" y="956" text-anchor="middle" class="home-txt">HOME</text>
+
+  <!-- Start heading indicator (above road between HOME and C_C) -->
+  <g transform="translate(830,930)">
+    <line x1="95" y1="0" x2="8" y2="0" stroke="#c2410c" stroke-width="2.5"/>
+    <polygon points="0,0 12,-5 12,5" fill="#c2410c"/>
+  </g>
+  <text x="600" y="1008" text-anchor="middle" class="note">HOME 출발 방향: 서쪽(←) · 첫 교차로 C_C에서 우회전(북쪽) 후 진입</text>
+
+  <!-- Legend -->
+  <line x1="48" y1="1040" x2="1152" y2="1040" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="48" y="1072" class="legend">집: H1~H3 (A열 북) · H4~H5 (A열 남) · H6~H7 (B열 북) · H8~H9 (B열 남) — 모두 출구 1개 막다른 길</text>
+  <text x="48" y="1098" class="legend">교차로(7개): A_L, A_C, A_R, B_L, B_C, B_R, C_C · 최대 경로 길이(지름): 5구간</text>
+</svg>
