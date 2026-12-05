@@ -106,8 +106,9 @@ void loop() {
     g_flame.update(now);
     g_water.update();
 
-    // 3. Highest priority safety rule: no water, no pumping.
-    if (g_pump.isOn() && g_water.isLow()) {
+    // 3. Highest priority safety rule: no water, no pumping. Only consulted
+    //    while the water sensor is enabled; otherwise the tank counts as full.
+    if (cfg::WATER_SENSOR_ENABLED && g_pump.isOn() && g_water.isLow()) {
         g_pump.off();
         g_bluetooth.debug("SAFETY=PUMP_OFF");
     }

@@ -53,6 +53,7 @@ class RescueController {
 
    private:
     enum class RefillPhase : uint8_t { TRAVELLING, WAITING, DONE };
+    enum class HomeParkPhase : uint8_t { NONE, SETTLING, TURNING };
 
     // State handlers.
     void updateDispatch(uint32_t now);
@@ -73,6 +74,11 @@ class RescueController {
     void beginSuppression(uint32_t now);
     void beginRefill(uint32_t now);
     void clearSimulations();
+
+    // True when the mission must treat the tank as empty. With the sensor
+    // disabled (cfg::WATER_SENSOR_ENABLED = false) the tank always counts as
+    // full, except for an explicit bench simulation.
+    bool waterLow() const;
 
     // Drives one step of the sweep/aim pattern used in FIRE_CHECK.
     void runAimSweep(uint32_t now);
@@ -104,6 +110,11 @@ class RescueController {
     uint32_t refillWaitSince_ = 0;
     bool refillFull_ = false;
     uint32_t refillFullAt_ = 0;
+
+    // Return-to-home final 180° turnaround so the robot parks facing forward
+    // (START_HEADING) and ready for the next dispatch.
+    HomeParkPhase homeParkPhase_ = HomeParkPhase::NONE;
+    uint32_t homeParkSince_ = 0;
 
     // Terminal states hold briefly so RESULT is transmitted before RETURN.
     static constexpr uint32_t TERMINAL_HOLD_MS = 500;

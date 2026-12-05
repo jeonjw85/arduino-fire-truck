@@ -6,6 +6,7 @@ void RescueController::begin() {
     deps_.states.begin(deps_.bluetooth);
     positionKnown_ = false;
     awaitReset_ = false;
+    homeParkPhase_ = HomeParkPhase::NONE;
     missionTarget_ = navmap::FIRE_STATION;
     deps_.pump.off();
     deps_.motors.stop();
@@ -55,6 +56,7 @@ void RescueController::handleCommand(const Command& command, uint32_t now) {
             clearSimulations();
             positionKnown_ = true;
             awaitReset_ = false;
+            homeParkPhase_ = HomeParkPhase::NONE;
             // Documented placement: fire station, driveway pointing west.
             heading_ = navmap::START_HEADING;
             deps_.route.resetPosition(navmap::FIRE_STATION, heading_);
@@ -70,6 +72,7 @@ void RescueController::handleCommand(const Command& command, uint32_t now) {
             deps_.motors.clearInhibit();
             clearSimulations();
             awaitReset_ = false;
+            homeParkPhase_ = HomeParkPhase::NONE;
             // RESET does not know where the robot is; require HOME again and
             // clear the stale navigation state.
             positionKnown_ = false;
@@ -165,6 +168,7 @@ void RescueController::startMission(navmap::NodeId target, uint32_t now) {
     pumpRetryPending_ = false;
     refillPhase_ = RefillPhase::DONE;
     refillFull_ = false;
+    homeParkPhase_ = HomeParkPhase::NONE;
     aimSteps_ = 0;
     aiming_ = false;
     flameSeen_ = false;
@@ -205,8 +209,21 @@ void RescueController::onRouteEvent(RouteDriver::Event event, uint32_t now) {
                 beginSuppression(now);
 
             } else if (deps_.states.is(SystemState::RETURN)) {
-                deps_.states.enter(SystemState::IDLE, now);
-                positionKnown_ = true;
+                // Robot arrived at FIRE_STATION facing inward (opposite of
+                // START_HEADING). Turn 180° in place so it parks facing
+                // forward (START_HEADING) ready for the next dispatch.
+                if (deps_.route.benchMode() ||
+                    heading_ == navmap::START_HEADING) {
+                    heading_ = navmap::START_HEADING;
+                    deps_.route.resetPosition(navmap::FIRE_STATION, heading_);
+                    homeParkPhase_ = HomeParkPhase::NONE;
+                    positionKnown_ = true;
+                    deps_.states.enter(SystemState::IDLE, now);
+                } else {
+                    deps_.motors.stop();
+                    homeParkPhase_ = HomeParkPhase::SETTLING;
+                    homeParkSince_ = now;
+                }
             }
             break;
 
@@ -231,6 +248,7 @@ void RescueController::enterError(const char* code, uint32_t now) {
     deps_.pump.off();
     deps_.route.abort();
     deps_.motors.emergencyStop();
+    homeParkPhase_ = HomeParkPhase::NONE;
     // The robot is now stranded somewhere on the course. Require an explicit
     // HOME before any further dispatch, otherwise the next route would be
     // planned from the wrong node.
@@ -244,6 +262,7 @@ void RescueController::enterStopped(uint32_t now) {
     deps_.pump.off();
     deps_.route.abort();
     deps_.motors.emergencyStop();
+    homeParkPhase_ = HomeParkPhase::NONE;
     positionKnown_ = false;
     deps_.bluetooth.sendError("STOPPED");
     deps_.states.enter(SystemState::STOPPED, now);
@@ -258,11 +277,19 @@ void RescueController::finishMission(const char* result, SystemState terminal,
     deps_.states.enter(terminal, now);
 }
 
+bool RescueController::waterLow() const {
+    // The water sensor is out of scope when disabled: always treat the tank as
+    // full so the mission never diverts to the water station. An explicit
+    // SIM:WATER series still wins so the refill path stays testable.
+    if (!cfg::WATER_SENSOR_ENABLED && !deps_.water.simulated()) return false;
+    return deps_.water.isLow();
+}
+
 void RescueController::beginSuppression(uint32_t now) {
     pumpAttempts_ = 0;
     pumpRetryPending_ = false;
     // Never energise the relay on an empty tank, even for one loop iteration.
-    if (deps_.water.isLow()) return;
+    if (waterLow()) return;
     deps_.pump.on(now);
     ++pumpAttempts_;  // the first burst counts as attempt 1
 }
@@ -314,8 +341,14 @@ void RescueController::updateFireCheck(uint32_t now) {
     // FLAME_CLEAR_MS expires.
     if (deps_.flame.present()) flameSeen_ = true;
 
-    // Phase 1: finish the symmetric sensor sweep. It always runs to completion
-    // so the heading is restored before any further driving.
+    // Hold stationary briefly on arrival so the chassis settles before firing
+    // the pump (or sweeping when AIM_ENABLED is true).
+    if ((now - deps_.states.enteredAt()) < 300) {
+        deps_.motors.stop();
+        return;
+    }
+
+    // Phase 1: optional symmetric sensor sweep (disabled when AIM_ENABLED=false).
     if (cfg::AIM_ENABLED) {
         // runAimSweep() must run until the final pulse has physically ended,
         // otherwise the robot can start spraying while still rotating.
@@ -345,7 +378,7 @@ void RescueController::updateSuppress(uint32_t now) {
 
     // Water first: the main loop already killed the pump, and it must never be
     // restarted on an empty tank.
-    if (deps_.water.isLow()) {
+    if (waterLow()) {
         beginRefill(now);
         return;
     }
@@ -435,7 +468,7 @@ void RescueController::updateWaterRefill(uint32_t now) {
         case RefillPhase::WAITING: {
             // Refill is complete only when the sensor recovers or the
             // operator confirms. Elapsed time alone is never success.
-            if (deps_.water.isLow()) {
+            if (waterLow()) {
                 refillFull_ = false;
                 if ((now - refillWaitSince_) >= cfg::REFILL_TIMEOUT_MS) {
                     deps_.bluetooth.sendError("REFILL_TIMEOUT");
@@ -475,6 +508,28 @@ void RescueController::updateReturnToFire(uint32_t now) {
 }
 
 void RescueController::updateReturn(uint32_t now) {
+    if (homeParkPhase_ == HomeParkPhase::SETTLING) {
+        deps_.motors.stop();
+        if ((now - homeParkSince_) >= cfg::JUNCTION_SETTLE_MS) {
+            homeParkPhase_ = HomeParkPhase::TURNING;
+            homeParkSince_ = now;
+            deps_.motors.turnRight(cfg::TURN_SPEED);
+        }
+        return;
+    }
+
+    if (homeParkPhase_ == HomeParkPhase::TURNING) {
+        if ((now - homeParkSince_) >= cfg::TURN_180_MS) {
+            deps_.motors.stop();
+            homeParkPhase_ = HomeParkPhase::NONE;
+            heading_ = navmap::START_HEADING;
+            deps_.route.resetPosition(navmap::FIRE_STATION, heading_);
+            positionKnown_ = true;
+            deps_.states.enter(SystemState::IDLE, now);
+        }
+        return;
+    }
+
     onRouteEvent(deps_.route.update(now), now);
 }
 
@@ -515,7 +570,7 @@ void RescueController::updateStoppedOrError() {
 
 void RescueController::update(uint32_t now) {
     // Safety outranks mission logic.
-    if (deps_.pump.isOn() && deps_.water.isLow()) {
+    if (deps_.pump.isOn() && waterLow()) {
         deps_.pump.off();
     }
 
