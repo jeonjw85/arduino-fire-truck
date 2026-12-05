@@ -42,7 +42,7 @@ cd ..
 
 1. **경로 계획(BFS)**: 지도 그래프에서 교차로별 이동 방향을 미리 계산한다.
 2. **막다른 길**: 모든 목적지는 출구가 하나인 진입로 끝이다.
-3. **도착 판정**: 진입로 끝에서 라인이 끊기면 도착으로 처리한다. 도착 띠는 사용하지 않는다.
+3. **도착 판정**: 진입로 끝에서 라인이 끊기거나, 진입로를 가로지르는 검은 정지선을 만나면 도착으로 처리한다.
 
 모든 목적지의 도착 코드는 0이다. 집 번호를 물리적으로 검증하지는 않는다. 경로를 잘못 따라가도 라인 끝이면 도착으로 처리된다.
 
@@ -122,7 +122,7 @@ FireRescueRobot/
 | `JunctionController` | 넓은 띠 확정 + 쿨다운/재감지 방지 | LineSensor |
 | `ArrivalDetector` | 띠 개수, 라인 종료, 도착 코드 대조 | RobotConfig |
 | `RouteDriver` | 경로 1개 실행, 회전/재포착/도착 | 위 3개 + MotorController |
-| `MotorController` | 속도에서 µs 변환, 정지/일시정지/비상정지 | PinConfig, RobotConfig |
+| `MotorController` | 속도에서 펄스폭(us) 변환, 정지/일시정지/비상정지 | PinConfig, RobotConfig |
 | `PumpController` | 릴레이 극성, 최대 작동시간 | PinConfig, RobotConfig |
 | `FlameSensor` | 단일 채널 확정/debounce | PinConfig, RobotConfig |
 | `WaterLevelSensor` | ADC, 히스테리시스 | PinConfig, RobotConfig |
