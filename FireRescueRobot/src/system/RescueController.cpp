@@ -536,7 +536,7 @@ void RescueController::updateReturn(uint32_t now) {
 void RescueController::updateTerminal(uint32_t now) {
     if ((now - deps_.states.enteredAt()) < TERMINAL_HOLD_MS) return;
 
-    // Prefer the recorded outbound route reversed (spec §8.2). If the mission
+    // Prefer the recorded outbound route reversed (spec 8.2). If the mission
     // ended somewhere else (e.g. a failed refill trip), plan a fresh path home
     // instead of assuming the robot is at the house.
     const navmap::NodeId current = deps_.route.currentNode();

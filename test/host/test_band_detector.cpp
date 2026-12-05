@@ -1,4 +1,4 @@
-// Host tests for BandDetector — the anti-double-count logic for junctions.
+// Host tests for BandDetector - the anti-double-count logic for junctions.
 //
 // This is the most safety-relevant pure logic in the robot: counting one
 // junction twice desynchronises the route and sends the robot to the wrong
@@ -236,7 +236,7 @@ void testInjection() {
 }  // namespace
 
 int main() {
-    std::printf("fire rescue robot — band detector tests\n");
+    std::printf("fire rescue robot - band detector tests\n");
     testSingleBandCountsOnce();
     testThreeJunctionsCountThree();
     testNarrowSeamIgnored();

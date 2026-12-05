@@ -1,4 +1,4 @@
-// Module test — drive servos (D12/D13)
+// Module test - drive servos (D12/D13)
 //
 // Self-scoring bench test. FIRST RUN WITH THE WHEELS OFF THE GROUND.
 //

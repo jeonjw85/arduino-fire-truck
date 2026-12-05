@@ -1,4 +1,4 @@
-// Module test — pump and relay safety (D6)
+// Module test - pump and relay safety (D6)
 //
 // SAFETY: disconnect the pump from its battery for the first part.
 // Only run the wet test with the pump in a container of water.

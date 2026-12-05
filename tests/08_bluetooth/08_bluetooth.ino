@@ -1,4 +1,4 @@
-// Module test — Bluetooth link (HC-06)
+// Module test - Bluetooth link (HC-06)
 //
 // Uses SoftwareSerial on D2/D3 so it can be tested WITHOUT touching the
 // hardware serial port the firmware uses. Move the HC-06 lines to D2/D3 for

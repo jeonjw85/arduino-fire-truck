@@ -1,4 +1,4 @@
-// Module test — HW-871 5-channel line sensor
+// Module test - HW-871 5-channel line sensor
 //
 // Self-scoring bench test. The robot does not drive: you move the array by hand.
 //

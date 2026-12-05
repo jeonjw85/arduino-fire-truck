@@ -304,7 +304,7 @@ void testPumpForce() {
 }  // namespace
 
 int main() {
-    std::printf("fire rescue robot — actuator unit tests\n");
+    std::printf("fire rescue robot - actuator unit tests\n");
 
     testMotorStopPulse();
     testMotorFullForwardAndReverse();

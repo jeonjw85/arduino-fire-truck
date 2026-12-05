@@ -1,4 +1,4 @@
-// Module test — water level sensor (A5, hysteresis check)
+// Module test - water level sensor (A5, hysteresis check)
 //
 // Self-scoring bench test. The sensor must be in the tank and the pump
 // DISCONNECTED from its battery for this test.

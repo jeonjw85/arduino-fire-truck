@@ -1,4 +1,4 @@
-// Module test — KY-026 flame sensor (single, D8)
+// Module test - KY-026 flame sensor (single, D8)
 //
 // Self-scoring bench test. No flame is required: a lighter at 20-30 cm, or a
 // bright IR source, works. An LED "fire" prop is safer for a demo.

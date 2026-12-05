@@ -398,7 +398,7 @@ void testWaterSimulation() {
 }  // namespace
 
 int main() {
-    std::printf("fire rescue robot — sensor unit tests\n");
+    std::printf("fire rescue robot - sensor unit tests\n");
 
     testLineAllWhite();
     testLineAllBlack();

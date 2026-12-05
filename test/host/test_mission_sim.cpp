@@ -423,7 +423,7 @@ void testEveryHouseRoundTrip() {
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 8: regression — off-centre flame latched during sweep still sprays
+// Scenario 8: regression - off-centre flame latched during sweep still sprays
 //             for at least PUMP_MIN_ON_MS instead of declaring instant SUCCESS
 // ---------------------------------------------------------------------------
 void testOffCentreFlameMinBurst() {
@@ -457,7 +457,7 @@ void testOffCentreFlameMinBurst() {
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 9: regression — PUMP_MAX_ATTEMPTS executes all 3 full bursts
+// Scenario 9: regression - PUMP_MAX_ATTEMPTS executes all 3 full bursts
 // ---------------------------------------------------------------------------
 void testPumpRunsAllMaxAttempts() {
     std::printf("-- pump runs all PUMP_MAX_ATTEMPTS bursts before FAILED\n");
@@ -489,7 +489,7 @@ void testPumpRunsAllMaxAttempts() {
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 10: regression — flame clearing during retry cooldown skips re-pump
+// Scenario 10: regression - flame clearing during retry cooldown skips re-pump
 // ---------------------------------------------------------------------------
 void testFlameOutDuringRetryCooldown() {
     std::printf("-- flame out during retry cooldown skips re-energising pump\n");
@@ -520,7 +520,7 @@ void testFlameOutDuringRetryCooldown() {
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 11: regression — non-bench arrival ignores a short white gap
+// Scenario 11: regression - non-bench arrival ignores a short white gap
 // ---------------------------------------------------------------------------
 void testArrivalIgnoresBriefWhiteGap() {
     std::printf("-- non-bench arrival waits for ARRIVAL_END_MS\n");
@@ -570,7 +570,7 @@ void testArrivalIgnoresBriefWhiteGap() {
 }  // namespace
 
 int main() {
-    std::printf("fire rescue robot — full mission simulation\n");
+    std::printf("fire rescue robot - full mission simulation\n");
     testNormalMission();
     testFalseAlarm();
     testWaterRefill();

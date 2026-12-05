@@ -78,7 +78,7 @@ constexpr uint32_t LEG_TIMEOUT_MS = 20000;      // max time between junctions
 // ---------------------------------------------------------------------------
 constexpr bool ARRIVAL_CODE_ENABLED = true;
 // When a destination has arrival code 0, treat a horizontal black stop bar
-// ("—") across the driveway as immediate arrival (all-white end-of-line stays
+// ("-") across the driveway as immediate arrival (all-white end-of-line stays
 // active as a fallback).
 constexpr bool ARRIVAL_STOP_ON_BAR = true;
 constexpr uint32_t ARRIVAL_ARM_MS = 200;      // thin line must persist after last junction before arming

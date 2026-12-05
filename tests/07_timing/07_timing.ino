@@ -1,4 +1,4 @@
-// Calibration test — junction and arrival-bar timing
+// Calibration test - junction and arrival-bar timing
 //
 // Measures the timings the mission logic depends on, using the SAME detection
 // code as the firmware (BandDetector + LineSensor).

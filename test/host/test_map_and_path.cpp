@@ -275,7 +275,7 @@ void testMiddleLegTurnsAreConsistent() {
 }  // namespace
 
 int main() {
-    std::printf("fire rescue robot — host tests\n");
+    std::printf("fire rescue robot - host tests\n");
     testMapValidation();
     testTurnMath();
     testRouteToHouse9();

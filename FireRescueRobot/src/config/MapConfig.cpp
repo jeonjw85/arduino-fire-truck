@@ -11,7 +11,7 @@ namespace navmap {
 namespace {
 
 // ---------------------------------------------------------------------------
-// REFERENCE MAP — replace this table with the team's real foam course.
+// REFERENCE MAP - replace this table with the team's real foam course.
 //
 // Layout (compass on the floor plan):
 //

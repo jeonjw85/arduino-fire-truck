@@ -360,7 +360,7 @@ void testProtocolHouseName() {
 }  // namespace
 
 int main() {
-    std::printf("fire rescue robot — arrival & protocol tests\n");
+    std::printf("fire rescue robot - arrival & protocol tests\n");
     testArrivalCorrectCode();
     testArrivalWrongCode();
     testArrivalMissingCode();
