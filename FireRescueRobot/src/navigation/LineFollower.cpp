@@ -6,8 +6,7 @@ LineFollower::LineFollower(LineSensor& sensor, MotorController& motors)
 void LineFollower::begin() {
     baseSpeed_ = cfg::BASE_SPEED;
     lastError_ = 0;
-    lostTimerActive_ = false;
-    lineLost_ = false;
+    lastSide_ = 0;
 }
 
 void LineFollower::setBaseSpeed(uint8_t speed) {
@@ -16,26 +15,28 @@ void LineFollower::setBaseSpeed(uint8_t speed) {
 
 void LineFollower::update() {
     if (!sensor_.lineVisible()) {
-        // Keep the previous command briefly: a single missed sample is normal
-        // at a seam or a printed gap. After the grace period, stop and report
-        // the loss so the caller can reacquire deliberately.
-        if (!lostTimerActive_) {
-            lostTimerActive_ = true;
-            lostSince_ = millis();
-        }
-        if ((millis() - lostSince_) >= cfg::LINE_LOST_GRACE_MS) {
-            motors_.stop();
-            lineLost_ = true;
-        }
+        // Line lost: creep slowly, easing toward the side where the line was
+        // last seen, so the robot keeps trying to re-centre instead of driving
+        // blindly straight. Both wheels keep turning forward (no hard pivot).
+        const int16_t steer =
+            static_cast<int16_t>(lastSide_) * cfg::REACQUIRE_STEER;
+        const int16_t speed = static_cast<int16_t>(cfg::REACQUIRE_SPEED);
+        motors_.setSpeeds(static_cast<int16_t>(speed + steer),
+                          static_cast<int16_t>(speed - steer));
+        lastError_ = 0;
         return;
     }
-
-    lostTimerActive_ = false;
-    lineLost_ = false;
 
     const int16_t error = sensor_.position();
     const int16_t derivative = error - lastError_;
     lastError_ = error;
+    if (error > 0) {
+        lastSide_ = 1;
+    } else if (error < 0) {
+        lastSide_ = -1;
+    } else {
+        lastSide_ = 0;
+    }
 
     int32_t steer = (static_cast<int32_t>(error) * cfg::LINE_KP +
                      static_cast<int32_t>(derivative) * cfg::LINE_KD) /
@@ -53,5 +54,5 @@ void LineFollower::update() {
 void LineFollower::stop() {
     motors_.stop();
     lastError_ = 0;
-    lostTimerActive_ = false;
+    lastSide_ = 0;
 }

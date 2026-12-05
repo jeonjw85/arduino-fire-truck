@@ -28,13 +28,18 @@ constexpr uint32_t LOOP_WARN_MS = 100;
 // must show count=0 on white and 2-3 channels on the line.
 constexpr bool LINE_BLACK_IS_HIGH = false;
 
-constexpr uint8_t BASE_SPEED = 90;      // servo speed units (0..90, 0 = stop)
-constexpr int16_t LINE_KP = 35;         // proportional gain, /100
-constexpr int16_t LINE_KD = 90;         // derivative gain, /100
-constexpr int16_t MAX_STEER = 45;       // clamp on the steering term
-constexpr uint32_t LINE_LOST_GRACE_MS = 120;  // tolerate a brief gap
-constexpr uint32_t REACQUIRE_MS = 900;  // max time to find the line again
+constexpr uint8_t BASE_SPEED = 75;      // straight speed for continuous-rotation servos
+// Continuous-rotation servos saturate above ~60 speed, so inner wheel must
+// drop to 0 (at +/-100) and reverse (at +/-150..200) to steer visibly.
+constexpr int16_t LINE_KP = 75;         // proportional gain, /100
+constexpr int16_t LINE_KD = 10;         // derivative gain, /100
+constexpr int16_t MAX_STEER = 115;      // 75 - 115 = -40 inner reverse on outer edge
+// While the line is not visible the robot creeps at REACQUIRE_SPEED and
+// eases back toward the side where the line was last seen. Keep STEER small:
+// both wheels must keep turning forward, never a blind in-place pivot.
 constexpr uint8_t REACQUIRE_SPEED = 55;
+constexpr uint8_t REACQUIRE_STEER = 20;
+constexpr uint32_t REACQUIRE_MS = 1500; // unused when turns exit directly to DRIVE
 
 // ---------------------------------------------------------------------------
 // Servo drive
@@ -51,25 +56,37 @@ constexpr uint16_t SERVO_MAX_US = 2000;
 // ---------------------------------------------------------------------------
 // Junction handling
 // ---------------------------------------------------------------------------
-constexpr bool JUNCTION_SIDE_DETECT = true;    // T branches count as junctions
-constexpr uint32_t JUNCTION_CONFIRM_MS = 55;   // band must persist
-constexpr uint32_t JUNCTION_COOLDOWN_MS = 450;  // ignore re-detection
-constexpr uint32_t JUNCTION_SETTLE_MS = 300;    // stop and settle before turning
+// All T-junctions are extended to cover all 5 channels (0x1F), so require
+// allBlack() to eliminate false turns from 4-channel thick lines or a missing
+// centre channel (0b11011).
+constexpr bool JUNCTION_SIDE_DETECT = false;
+constexpr uint32_t JUNCTION_CONFIRM_MS = 35;   // band must persist (rejects seams)
+constexpr uint8_t JUNCTION_CREEP_SPEED = 65;   // keep moving without stalling while confirming
+constexpr uint32_t JUNCTION_ADVANCE_MS = 350;  // push wheel axle onto crossing before 90° turn
+constexpr uint8_t JUNCTION_ADVANCE_SPEED = 75;
+constexpr uint32_t JUNCTION_COOLDOWN_MS = 320;  // ignore re-detection (Guard 3 also requires exit)
+constexpr uint32_t JUNCTION_SETTLE_MS = 120;    // stop and settle before turning
 constexpr uint8_t TURN_SPEED = 100;             // in-place: CW 1700/1700, CCW 1300/1300
 constexpr uint32_t TURN_TIMEOUT_MS = 1200;      // abort a turn if no line
 constexpr uint32_t JUNCTION_TURN_CONFIRM_MS = 45;  // centre sees the new line
-constexpr uint32_t TURN_90_MS = 1000;           // measured 90 degree pivot
-constexpr uint32_t TURN_180_MS = 2000;          // measured 180 degree pivot
+constexpr uint32_t TURN_90_MS = 700;            // 90 degree pivot (calibrated on the robot)
+constexpr uint32_t TURN_180_MS = 1500;          // measured 180 degree pivot (slightly longer than 2x 90°)
 constexpr uint32_t LEG_TIMEOUT_MS = 20000;      // max time between junctions
 
 // ---------------------------------------------------------------------------
-// Arrival marker (bar code on the driveway)
+// Arrival marker (stop bar or end-of-line on the driveway)
 // ---------------------------------------------------------------------------
 constexpr bool ARRIVAL_CODE_ENABLED = true;
-constexpr uint8_t ARRIVAL_SPEED = 60;
+// When a destination has arrival code 0, treat a horizontal black stop bar
+// ("—") across the driveway as immediate arrival (all-white end-of-line stays
+// active as a fallback).
+constexpr bool ARRIVAL_STOP_ON_BAR = true;
+constexpr uint32_t ARRIVAL_ARM_MS = 200;      // thin line must persist after last junction before arming
+constexpr uint32_t ARRIVAL_STOP_BAR_MS = 35;  // stop bar confirm (> 20 ms seam)
+constexpr uint8_t ARRIVAL_SPEED = 70;
 constexpr uint32_t BAR_MIN_MS = 70;        // all-black counts as one bar
 constexpr uint32_t GAP_MIN_MS = 70;        // white gap between bars
-constexpr uint32_t ARRIVAL_END_MS = 350;   // all-white = end of line
+constexpr uint32_t ARRIVAL_END_MS = 500;   // all-white = end of line fallback (long enough to cross sensor gaps)
 constexpr uint32_t ARRIVAL_TIMEOUT_MS = 12000;
 constexpr uint8_t ARRIVAL_MAX_BARS = 8;    // sanity limit
 
@@ -96,9 +113,9 @@ constexpr uint32_t FIRE_CHECK_TIMEOUT_MS = 6000;
 // whole robot. The pattern must therefore be symmetric (right, left, left,
 // right) so a fire-check that ends in a false alarm leaves the robot facing the
 // same heading, keeping the reversed return route geometrically valid.
-constexpr uint32_t AIM_STEP_MS = 260;   // one timed pivot pulse
+constexpr uint32_t AIM_STEP_MS = 260;   // one timed pivot pulse (unused when AIM_ENABLED=false)
 constexpr uint8_t AIM_MAX_STEPS = 4;
-constexpr bool AIM_ENABLED = true;
+constexpr bool AIM_ENABLED = false;
 
 // ---------------------------------------------------------------------------
 // Water level

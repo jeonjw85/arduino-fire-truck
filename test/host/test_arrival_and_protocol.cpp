@@ -98,6 +98,37 @@ void testArrivalMissingCode() {
     CHECK(detector.result() == Result::WRONG_DESTINATION);
 }
 
+void testArrivalStopsOnStopBar() {
+    std::printf("-- arrival: code 0 stops immediately on horizontal stop bar\n");
+    ArrivalDetector detector;
+    detector.begin(0, true, 1000);
+    uint32_t now = 1000;
+
+    // Sitting on the last junction first: must NOT trigger arrival.
+    for (int i = 0; i < 10; ++i) {
+        detector.update(now, true, true);
+        now += 10;
+    }
+    CHECK(detector.result() == Result::RUNNING);
+
+    // Thin driveway line arms the detector (sustained >= ARRIVAL_ARM_MS).
+    const uint32_t armStart = now;
+    while (now - armStart < cfg::ARRIVAL_ARM_MS + 50) {
+        detector.update(now, false, true);
+        now += 10;
+    }
+    CHECK(detector.result() == Result::RUNNING);
+
+    // Horizontal stop bar at the end of the driveway triggers ARRIVED without
+    // needing white space after it.
+    const uint32_t barStart = now;
+    while (now - barStart <= cfg::ARRIVAL_STOP_BAR_MS + 20) {
+        detector.update(now, true, true);
+        now += 10;
+    }
+    CHECK(detector.result() == Result::ARRIVED);
+}
+
 void testArrivalNoCodeExpected() {
     std::printf("-- arrival: fire station (no code) reached\n");
     ArrivalDetector detector;
@@ -334,6 +365,7 @@ int main() {
     testArrivalWrongCode();
     testArrivalMissingCode();
     testArrivalNoCodeExpected();
+    testArrivalStopsOnStopBar();
     testArrivalIgnoresShortBand();
     testArrivalMergesTightBars();
     testArrivalIgnoresStartingJunctionBand();

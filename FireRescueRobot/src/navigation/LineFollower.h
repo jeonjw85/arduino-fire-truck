@@ -27,9 +27,12 @@ class LineFollower {
     // Stop the motors and forget the derivative history.
     void stop();
 
-    // True when the sensor has seen no line for longer than the grace period.
-    bool lineLost() const { return lineLost_; }
-    void clearLineLost() { lineLost_ = false; }
+    // Forget the derivative history and the last-seen side. Called whenever
+    // the robot leaves one tracking context (leg, turn, arrival) for the next.
+    void clearLineLost() {
+        lastError_ = 0;
+        lastSide_ = 0;
+    }
 
    private:
     LineSensor& sensor_;
@@ -37,7 +40,5 @@ class LineFollower {
 
     uint8_t baseSpeed_ = cfg::BASE_SPEED;
     int16_t lastError_ = 0;
-    uint32_t lostSince_ = 0;
-    bool lostTimerActive_ = false;
-    bool lineLost_ = false;
+    int8_t lastSide_ = 0;  // -1 = line last seen left, +1 = last seen right
 };

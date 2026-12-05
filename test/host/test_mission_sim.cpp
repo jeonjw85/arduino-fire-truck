@@ -80,7 +80,10 @@ void resetWorld() {
         sim::analogPins[i] = 0;
         sim::servoUs[i] = 1500;
     }
-    sim::analogPins[pins::WATER_LEVEL] = 800;
+    // Full tank: derived from the calibration so threshold changes cannot
+    // silently turn the fixture into an empty tank.
+    sim::analogPins[pins::WATER_LEVEL] = static_cast<uint16_t>(
+        cfg::WATER_LOW_THRESHOLD + cfg::WATER_HYSTERESIS + 10);
 
     const uint8_t blackLevel = cfg::LINE_BLACK_IS_HIGH ? HIGH : LOW;
     const uint8_t whiteLevel = cfg::LINE_BLACK_IS_HIGH ? LOW : HIGH;
@@ -146,7 +149,9 @@ struct Robot {
         lineSensor.update();
         flame.update(now);
         water.update();
-        if (pump.isOn() && water.isLow()) pump.off();
+        if (cfg::WATER_SENSOR_ENABLED && pump.isOn() && water.isLow()) {
+            pump.off();
+        }
         rescue.update(now);
         Command incoming;
         while (bluetooth.poll(incoming)) {
@@ -245,6 +250,7 @@ void testNormalMission() {
     robot.advanceTo(navmap::HOUSE_3, navmap::FIRE_STATION);
     robot.injectEnd();
     CHECK(isState(robot, SystemState::IDLE));
+    CHECK(robot.route.heading() == navmap::START_HEADING);
 }
 
 // ---------------------------------------------------------------------------
@@ -514,10 +520,10 @@ void testFlameOutDuringRetryCooldown() {
 }
 
 // ---------------------------------------------------------------------------
-// Scenario 11: regression — non-bench arrival ignores 150ms gap (< ARRIVAL_END_MS)
+// Scenario 11: regression — non-bench arrival ignores a short white gap
 // ---------------------------------------------------------------------------
 void testArrivalIgnoresBriefWhiteGap() {
-    std::printf("-- non-bench arrival waits for ARRIVAL_END_MS, not LINE_LOST_GRACE_MS\n");
+    std::printf("-- non-bench arrival waits for ARRIVAL_END_MS\n");
     Robot robot;
     robot.begin();
     robot.route.setBenchMode(false);
@@ -543,14 +549,15 @@ void testArrivalIgnoresBriefWhiteGap() {
         setMask(0x1F);  // wide junction band
         robot.run(cfg::JUNCTION_CONFIRM_MS + 50);
         setMask(0x04);  // thin line after turn
-        robot.run(cfg::JUNCTION_SETTLE_MS + cfg::TURN_90_MS +
-                  cfg::JUNCTION_TURN_CONFIRM_MS + cfg::JUNCTION_COOLDOWN_MS + 100);
+        robot.run(cfg::JUNCTION_ADVANCE_MS + cfg::JUNCTION_SETTLE_MS +
+                  cfg::TURN_90_MS + cfg::JUNCTION_TURN_CONFIRM_MS +
+                  cfg::JUNCTION_COOLDOWN_MS + 100);
     }
 
-    // Brief 150 ms white gap (> LINE_LOST_GRACE_MS=120, < ARRIVAL_END_MS=350):
-    // must NOT falsely declare arrival.
+    // Brief 190 ms white gap (< ARRIVAL_END_MS): must NOT falsely declare
+    // arrival.
     setMask(0x00);
-    robot.run(150);
+    robot.run(190);
     CHECK(isState(robot, SystemState::DISPATCH));
 
     // Back on line, then true end of driveway (>= ARRIVAL_END_MS).

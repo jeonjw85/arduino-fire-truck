@@ -61,6 +61,16 @@ void RouteDriver::beginLeg(uint32_t now) {
         return;
     }
 
+    // For 90 degree turns at a crossing, pull forward briefly so the wheel
+    // pivot axle aligns over the intersection before rotating. Skip for 180
+    // degree turns at dead ends where the robot is already past the line end.
+    if (!benchMode_ && leg.turn != navmap::Turn::BACK &&
+        cfg::JUNCTION_ADVANCE_MS > 0) {
+        phase_ = Phase::TURN_ADVANCE;
+        motors_.forward(cfg::JUNCTION_ADVANCE_SPEED);
+        return;
+    }
+
     motors_.stop();
     phase_ = Phase::TURN_SETTLE;
 }
@@ -81,22 +91,32 @@ void RouteDriver::beginArrival(uint32_t now) {
 // black, which is not a line to follow. Anything narrower than all-black is a
 // usable line (a printed line can cover 2-3 of the five channels).
 bool RouteDriver::thinLineVisible() const {
-    return sensor_.lineVisible() && !sensor_.allBlack();
+    return sensor_.lineVisible() && !junctions_.onJunction();
 }
 
 void RouteDriver::updateArrival(uint32_t now) {
     // On the bench the driveway bars arrive as SIM:BAR / SIM:END commands, so
     // the sensor must not be sampled (there is no printed driveway).
     if (!benchMode_) {
-        if (sensor_.lineVisible()) {
+        // Require all 5 channels black (0x1F) when JUNCTION_SIDE_DETECT is
+        // false, or 4+ channels when side-detect is enabled.
+        const bool stopBarPattern =
+            (cfg::ARRIVAL_STOP_ON_BAR && arrival_.expected() == 0)
+                ? (cfg::JUNCTION_SIDE_DETECT ? (sensor_.blackCount() >= 4)
+                                             : sensor_.allBlack())
+                : sensor_.allBlack();
+        if (stopBarPattern) {
+            // Hold straight across the stop bar while confirming.
+            motors_.forward(cfg::JUNCTION_CREEP_SPEED);
+        } else if (sensor_.lineVisible()) {
+            // Track the 2-strip driveway line normally until the stop bar.
             follower_.update();
         } else {
-            // Keep creeping straight across short gaps so ArrivalDetector owns
-            // the end-of-driveway decision (ARRIVAL_END_MS) instead of
-            // LineFollower cutting off early at LINE_LOST_GRACE_MS.
+            // At the physical end of a driveway (all-white), hold straight
+            // instead of swerving sideways while ArrivalDetector finishes.
             motors_.forward(cfg::ARRIVAL_SPEED);
         }
-        arrival_.update(now, sensor_.allBlack(), sensor_.lineVisible());
+        arrival_.update(now, stopBarPattern, sensor_.lineVisible());
     }
 
     if (arrival_.finished()) {
@@ -123,6 +143,14 @@ RouteDriver::Event RouteDriver::update(uint32_t now) {
     const nav::RouteLeg& leg = route_->legs[legIndex_];
 
     switch (phase_) {
+        case Phase::TURN_ADVANCE:
+            if ((now - phaseSince_) >= cfg::JUNCTION_ADVANCE_MS) {
+                motors_.stop();
+                phase_ = Phase::TURN_SETTLE;
+                phaseSince_ = now;
+            }
+            break;
+
         case Phase::TURN_SETTLE:
             if (!benchMode_ && (now - phaseSince_) < cfg::JUNCTION_SETTLE_MS) break;
             phaseSince_ = now;
@@ -140,29 +168,32 @@ RouteDriver::Event RouteDriver::update(uint32_t now) {
             break;
 
         case Phase::TURN_ROTATE:
-            // The robot is standing on the black crossing, so every channel
-            // reads black for the whole rotation. "Centre sees the new line"
-            // cannot terminate the turn here; a calibrated rotation time does.
             if ((now - phaseSince_) >= (benchMode_ ? 0 : cfg::TURN_90_MS)) {
-                motors_.stop();
                 heading_ = leg.dir;
-                phase_ = Phase::TURN_REACQUIRE;
-                phaseSince_ = now;
+                phase_ = Phase::DRIVE;
+                legSince_ = now;
                 centerSeen_ = false;
                 follower_.clearLineLost();
-                follower_.setBaseSpeed(cfg::REACQUIRE_SPEED);
+                follower_.setBaseSpeed(cfg::BASE_SPEED);
+                // Short post-turn guard (Guard 3 also requires exiting any band
+                // still under the sensor) so close next junctions are not missed.
+                junctions_.suppressFor(120);
             }
             break;
 
         case Phase::TURN_180:
             if ((now - phaseSince_) >= (benchMode_ ? 0 : cfg::TURN_180_MS)) {
-                motors_.stop();
                 heading_ = leg.dir;
-                phase_ = Phase::TURN_REACQUIRE;
-                phaseSince_ = now;
+                phase_ = Phase::DRIVE;
+                legSince_ = now;
                 centerSeen_ = false;
                 follower_.clearLineLost();
-                follower_.setBaseSpeed(cfg::REACQUIRE_SPEED);
+                follower_.setBaseSpeed(cfg::BASE_SPEED);
+                // Leaving a dead-end driveway: the junction is immediately
+                // ahead of the front sensor, so do NOT blind the detector with
+                // a cooldown timer (0 ms suppression still arms Guard 3 if
+                // already on a band, without clearing bench-injected events).
+                junctions_.suppressFor(0);
             }
             break;
 
@@ -211,9 +242,14 @@ RouteDriver::Event RouteDriver::update(uint32_t now) {
             }
 
             if (!benchMode_) {
-                follower_.update();
-                if (follower_.lineLost()) {
-                    return finish(Event::LINE_LOST);
+                if (junctions_.onJunction()) {
+                    // Slow down straight as soon as the sensor hits a junction
+                    // pattern so the robot does not overshoot at full speed or
+                    // steer into a T-branch while waiting for JUNCTION_CONFIRM_MS.
+                    follower_.clearLineLost();
+                    motors_.forward(cfg::JUNCTION_CREEP_SPEED);
+                } else {
+                    follower_.update();
                 }
             }
 
@@ -254,4 +290,19 @@ void RouteDriver::resetPosition(navmap::NodeId node, navmap::Dir heading) {
     event_ = Event::RUNNING;
     centerSeen_ = false;
     junctions_.begin();
+}
+
+const char* RouteDriver::phaseTag() const {
+    switch (phase_) {
+        case Phase::TURN_ADVANCE: return "ADV";
+        case Phase::TURN_SETTLE: return "SET";
+        case Phase::TURN_ROTATE: return "R90";
+        case Phase::TURN_180: return "R180";
+        case Phase::TURN_REACQUIRE: return "REC";
+        case Phase::DRIVE: return "DRV";
+        case Phase::ARRIVING: return "ARR";
+        case Phase::DONE:
+        default:
+            return "DNE";
+    }
 }

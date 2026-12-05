@@ -54,9 +54,13 @@ class RouteDriver {
     uint8_t legIndex() const { return legIndex_; }
     Event event() const { return event_; }
 
+    // Short phase tag for debug telemetry: ADV SET R90 R180 REC DRV ARR DNE.
+    const char* phaseTag() const;
+
    private:
     enum class Phase : uint8_t {
-        TURN_SETTLE = 0,
+        TURN_ADVANCE = 0,
+        TURN_SETTLE,
         TURN_ROTATE,
         TURN_180,
         TURN_REACQUIRE,

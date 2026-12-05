@@ -26,6 +26,10 @@ class JunctionController {
     // True for exactly one update after a confirmed wide black band.
     bool takeDetected();
 
+    // True whenever the sensor currently sees a junction pattern (all-black or
+    // a T-branch when JUNCTION_SIDE_DETECT is enabled).
+    bool onJunction() const;
+
     // Suppress detection while driving over an expected marker.
     // Use cfg::SUPPRESS_FOREVER_MS for "until the run ends".
     void suppressUntil(uint32_t time);

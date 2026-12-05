@@ -9,6 +9,8 @@ void ArrivalDetector::begin(uint8_t expectedBars, bool enabled, uint32_t now) {
     started_ = true;
     startedAt_ = now;
     armed_ = false;
+    armTiming_ = false;
+    armSince_ = 0;
 
     inBar_ = false;
     barSince_ = 0;
@@ -32,10 +34,20 @@ void ArrivalDetector::update(uint32_t now, bool allBlack, bool anyBlack) {
         return;
     }
 
-    // Arming: a thin line (some channel black, not all) proves the robot has
-    // left the junction and is on the driveway itself.
-    if (!allBlack && anyBlack) {
-        armed_ = true;
+    // Arming: a sustained thin line proves the robot has left the junction and
+    // settled onto the driveway before any stop bar can trigger arrival.
+    if (!armed_) {
+        if (!allBlack && anyBlack) {
+            if (!armTiming_) {
+                armTiming_ = true;
+                armSince_ = now;
+            }
+            if ((now - armSince_) >= cfg::ARRIVAL_ARM_MS) {
+                armed_ = true;
+            }
+        } else if (allBlack) {
+            armTiming_ = false;
+        }
     }
 
     if (allBlack) {
@@ -54,6 +66,15 @@ void ArrivalDetector::update(uint32_t now, bool allBlack, bool anyBlack) {
             inBar_ = true;
             barSince_ = now;
             barCounted_ = false;
+        }
+
+        // Stop-bar mode: when no bar code is expected (code 0), a horizontal
+        // stop bar across the end of the driveway triggers immediate arrival.
+        if (cfg::ARRIVAL_STOP_ON_BAR && expected_ == 0) {
+            if ((now - barSince_) >= cfg::ARRIVAL_STOP_BAR_MS) {
+                result_ = Result::ARRIVED;
+            }
+            return;
         }
 
         // Count a bar once it has been under the sensor long enough and a

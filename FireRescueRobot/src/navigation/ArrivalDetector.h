@@ -50,10 +50,12 @@ class ArrivalDetector {
     bool started_ = true;
     uint32_t startedAt_ = 0;
 
-    // Bars only count after the array has seen a normal thin line. This stops
-    // the junction band the robot is standing on from being counted as the
-    // first bar of the driveway.
+    // Bars only count after the array has seen a normal thin line for
+    // ARRIVAL_ARM_MS. This stops the junction band or a brief post-turn wobble
+    // from immediately triggering arrival.
     bool armed_ = false;
+    bool armTiming_ = false;
+    uint32_t armSince_ = 0;
 
     bool inBar_ = false;
     uint32_t barSince_ = 0;
